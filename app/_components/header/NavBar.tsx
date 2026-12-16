@@ -27,7 +27,7 @@ export function NavBar({ authenticated, isAdmin } : { authenticated: boolean, is
      */
     useEffect(() => {
         const headerElement = document.getElementById("header");
-        if (headerElement && window.screenY < 10 && window.screen.width > 500) {
+        if (headerElement && window.scrollY < 10 && window.screen.width > 500) {
             headerElement.style.setProperty('background-color', `rgba(0,0,0,0)`);
         }
         if (scrollPosition <= 700 && headerElement && window.screen.width > 500) {
@@ -46,6 +46,23 @@ export function NavBar({ authenticated, isAdmin } : { authenticated: boolean, is
     }, []);
 
     /**
+     * The hamburger menu only exists below 700px (see NavBar.css). When the window becomes wider the menu is closed, so it
+     * is not open again when the window is made narrow again.
+     */
+    useEffect(() => {
+        const wideScreen = window.matchMedia("(min-width: 701px)");
+        const closeWhenWide = (event: MediaQueryListEvent) => {
+            if (event.matches) {
+                setIsChecked(false);
+                setShowDashboardDropdown(false);
+            }
+        };
+
+        wideScreen.addEventListener("change", closeWhenWide);
+        return () => wideScreen.removeEventListener("change", closeWhenWide);
+    }, []);
+
+    /**
      * Keep track of vertical scroll in order to increase/decrease header opacity.
      */
     function trackVerticalScroll(): void {
@@ -53,7 +70,8 @@ export function NavBar({ authenticated, isAdmin } : { authenticated: boolean, is
     }
 
     /**
-     * Log out and update header to only show navbar links that are available to unauthenticated users.
+     * Log out and update header to only show navbar links that are available to unauthenticated users. The user is sent to the
+     * login page once, and only if the log out worked.
      */
     async function logout(): Promise<void> {
         await signOut(() => router.push(URL_LOGIN_PAGE));
@@ -62,11 +80,12 @@ export function NavBar({ authenticated, isAdmin } : { authenticated: boolean, is
     }
 
     /**
-     * Close Hamburger menu when choosing a menu alternative.
+     * Close Hamburger menu when choosing a menu alternative. It is always closed, never toggled: a click on a link can then
+     * not leave the menu open, also when the menu is not visible (wide screens).
      */
     function closeMenu(): void  {
         setShowDashboardDropdown(false);
-        setIsChecked(!isChecked);
+        setIsChecked(false);
     }
 
     const LINKS_FIRST = [
@@ -83,9 +102,18 @@ export function NavBar({ authenticated, isAdmin } : { authenticated: boolean, is
     let logoutOption = <></>
 
     if (authenticated) {
+        // The click is handled on the link only, and its normal navigation is cancelled: logging out sends the user to the login
+        // page itself, so following the link as well would navigate twice (home and login) and also when the log out fails.
         logoutOption = 
-            <li className="navbar__list-element" onClick={logout}>
-                <Link href={URL_HOME} className="navbar__list-element-link">
+            <li className="navbar__list-element">
+                <Link
+                    href={URL_LOGIN_PAGE}
+                    className="navbar__list-element-link"
+                    onClick={event => {
+                        event.preventDefault();
+                        void logout();
+                    }}
+                >
                     <h2 className="navbar__list-element-title"> 
                         Sign Out
                         <span className="material-symbols-outlined logout-icon"> logout </span>

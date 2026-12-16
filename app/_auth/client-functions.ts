@@ -1,7 +1,7 @@
 'use client';
 
 import { authClient } from "@/app/auth-client";
-import { ROLE_ADMIN } from "../_utils/utils";
+import { ROLE_ADMIN, URL_DASHBOARD_PAGE, URL_LOGIN_PAGE } from "../_utils/utils";
 
 /**
  * @returns true if there is an active session. False while loading or when signed out.
@@ -28,5 +28,18 @@ export async function signOut(onSuccess: () => void): Promise<void> {
         fetchOptions: {
             onSuccess: () => onSuccess()
         }
+    });
+}
+
+/**
+ * Not a hook: safe to call from event handlers. Sends the browser to Google. Afterwards the user lands on the dashboard
+ * (without callbackURL Better Auth sends the user to the home page). If Google sign-in fails the user comes back to the
+ * login page, with the problem in the `error` query parameter.
+ */
+export async function signInWithGoogle(): Promise<void> {
+    await authClient.signIn.social({
+        provider: "google",
+        callbackURL: URL_DASHBOARD_PAGE,
+        errorCallbackURL: URL_LOGIN_PAGE
     });
 }

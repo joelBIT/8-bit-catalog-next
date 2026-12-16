@@ -4,8 +4,8 @@ import { ReactElement } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { LoginForm } from "@/app/_components/auth/LoginForm";
-import { authClient } from "@/app/auth-client";
 import { URL_HOME } from "@/app/_utils/utils";
+import { signInWithGoogle } from "@/app/_auth/client-functions";
 
 import "./page.css";
 
@@ -13,12 +13,6 @@ import "./page.css";
  * Page for signing in to an account.
  */
 export default function LoginPage(): ReactElement {
-
-    async function socialSignIn(): Promise<void> {
-        await authClient.signIn.social({
-            provider: "google"
-        });
-    }
 
     return (
         <main id="loginPage">
@@ -31,7 +25,7 @@ export default function LoginPage(): ReactElement {
                 </section>
 
                 <section id="loginPage-alternatives">
-                    <article className="provider-login" onClick={socialSignIn}>
+                    <article className="provider-login" onClick={signInWithGoogle}>
                         <Image src="/auth/google.png" alt="Google logo" width={40} height={40} className="provider-image" />
                         <h2 className="provider-text">Sign in with Google</h2>
                     </article>
