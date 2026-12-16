@@ -2,8 +2,15 @@ import { Section, Row, Text, Link } from "@react-email/components";
 
 /**
  * This email is sent to the email address supplied when requesting a new password.
+ *
+ * `url` is the link Better Auth builds. It is only used to get the site's address, which is always set correctly in production
+ * (it comes from the same base URL as the rest of auth). The link in the email goes straight to the reset page with the token,
+ * so it does not depend on where Better Auth would redirect to.
  */
 export default function ResetPasswordEmail(url: string, email: string, token: string) {
+    const origin = new URL(url).origin;
+    const resetLink = `${origin}/reset?token=${encodeURIComponent(token)}`;
+
     return (
         <Section>
             <Section>
@@ -22,7 +29,7 @@ export default function ResetPasswordEmail(url: string, email: string, token: st
                 </Row>
                 <Row>
                     <Text style={{ fontSize: "1.3rem"}}>
-                        Please click on the following link to change your password: <Link href={`${url}?token=${token}`}> Change Password </Link>
+                        Please click on the following link to change your password: <Link href={resetLink}> Change Password </Link>
                     </Text>
                 </Row>
                 <Row>
@@ -32,7 +39,7 @@ export default function ResetPasswordEmail(url: string, email: string, token: st
                 </Row>
                 <Row>
                     <Text style={{ fontSize: "1.3rem"}}>
-                        You can find answers to many questions and get in touch with me at <Link href={`${process.env.DOMAIN_URL}/contact`}> contact info </Link>. 
+                        You can find answers to many questions and get in touch with me at <Link href={`${origin}/contact`}> contact info </Link>. 
                         I am here to help you at any step along the way.
                     </Text>
                 </Row>
