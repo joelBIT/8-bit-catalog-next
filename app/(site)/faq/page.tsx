@@ -4,6 +4,8 @@ import { FaqContent } from "@/app/_components/faq";
 
 import "./page.css";
 
+export const revalidate = 3600;
+
 /**
  * Page containing answers to frequently asked questions about the 8-bit catalog.
  */

@@ -5,6 +5,8 @@ import { getAllArticles } from "@/app/_db/articles-db";
 
 import "./page.css";
 
+export const revalidate = 3600;
+
 export default async function ArchitecturePage(): Promise<ReactElement> {
     let articles: Article[] = await getAllArticles();
     

@@ -5,6 +5,8 @@ import { getAllNews } from "../_db/news-db";
 
 import "./page.css";
 
+export const revalidate = 3600;
+
 /**
  * Landing page of the application.
  */
