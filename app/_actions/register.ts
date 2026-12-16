@@ -4,17 +4,23 @@ import { headers } from "next/headers";
 import { ActionState } from "../_types/types";
 import { auth } from "../auth";
 import { createAddressAndProfile } from "../_db/users-db";
+import { getClientIp, isRateLimited } from "../_utils/rate-limit";
+
+const WINDOW_MS = 60 * 60 * 1000;
+const MAX_REGISTRATIONS_PER_IP = 5;
 
 export async function register(_prevState: ActionState, formData: FormData): Promise<ActionState> {
-    const password = formData.get('password') as string;
-    const passwordRepeat = formData.get('passwordRepeat') as string;
-    const email = formData.get('email') as string;
-    const phone = formData.get('phone') as string;
-    const street = formData.get('street') as string;
-    const city = formData.get('city') as string;
-    const country = formData.get('country') as string;
-    const name = formData.get('name') as string;
-    let birthDateValue: string | null = formData.get('birth_date') as string;
+    const field = (name: string) => String(formData.get(name) ?? '');   // a crafted request may omit fields
+
+    const password = field('password');
+    const passwordRepeat = field('passwordRepeat');
+    const email = field('email');
+    const phone = field('phone');
+    const street = field('street');
+    const city = field('city');
+    const country = field('country');
+    const name = field('name');
+    let birthDateValue: string | null = field('birth_date');
 
     if (birthDateValue.length == 0 || birthDateValue.includes("null")) {
         birthDateValue = null;
@@ -37,6 +43,12 @@ export async function register(_prevState: ActionState, formData: FormData): Pro
     }
 
     try {
+        // Checked after the cheap validation above so a mistyped form does not use up an attempt.
+        const ip = await getClientIp();
+        if (ip && await isRateLimited('register', [{ key: `ip:${ip}`, max: MAX_REGISTRATIONS_PER_IP, windowMs: WINDOW_MS }])) {
+            return { message: 'Too many attempts. Please try again later.', success: false };
+        }
+
         const data = await auth.api.signUpEmail({       // TODO: Handle when user trying to sign up with existing email and other problems
             body: {
                 name,

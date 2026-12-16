@@ -7,12 +7,26 @@ import { APIError } from "better-auth/api";
 import { auth } from "@/app/auth";
 import { ActionState } from "../_types/types";
 import { URL_DASHBOARD_PAGE } from "../_utils/utils";
+import { emailKey, getClientIp, isRateLimited, RateLimit } from "../_utils/rate-limit";
+
+const WINDOW_MS = 15 * 60 * 1000;
+const MAX_ATTEMPTS_PER_IP = 10;
+const MAX_ATTEMPTS_PER_EMAIL = 5;   // also stops an attacker who rotates IP addresses against one account
 
 export async function login(_prevState: ActionState, formData: FormData): Promise<ActionState> {
-    const email = formData.get('email') as string;
-    const password = formData.get('password') as string;
+    const email = String(formData.get('email') ?? '');
+    const password = String(formData.get('password') ?? '');
 
     try {
+        const ip = await getClientIp();
+        const limits: RateLimit[] = [{ key: emailKey(email), max: MAX_ATTEMPTS_PER_EMAIL, windowMs: WINDOW_MS }];
+        if (ip) {
+            limits.push({ key: `ip:${ip}`, max: MAX_ATTEMPTS_PER_IP, windowMs: WINDOW_MS });
+        }
+        if (await isRateLimited('login', limits)) {
+            return { message: 'Too many attempts. Please try again later.', success: false };
+        }
+
         await auth.api.signInEmail({
             body: {
                 email,
