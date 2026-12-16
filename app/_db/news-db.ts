@@ -31,8 +31,8 @@ export async function getNewsById(id: number): Promise<News | undefined> {
 }
 
 /**
- * Create news with the supplied heading and text. The current date is stored as the date of when the news is published.
+ * Create news with the supplied heading and text. The published date is not supplied: the column defaults to the current date.
  */
 export async function createNews(heading: string, text: string): Promise<void> {
-    await databaseClient.insert(newsTable).values({ heading, text, published: new Date().toString(), author: 'Joel Rollny', image: 'keyboard.avif' });
+    await databaseClient.insert(newsTable).values({ heading, text, author: 'Joel Rollny', image: 'keyboard.avif' });
 }
