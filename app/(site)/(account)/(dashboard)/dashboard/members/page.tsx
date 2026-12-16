@@ -1,6 +1,6 @@
 import { ReactElement } from "react";
 import { requireAdmin } from "@/app/_auth/server-functions";
-import { getAllUsers } from "@/app/_db/users-db";
+import { getAllMembers } from "@/app/_db/users-db";
 import { MembersView } from "@/app/_components/account/MembersView";
 
 import "./page.css";
@@ -11,5 +11,5 @@ import "./page.css";
  */
 export default async function MembersPage(): Promise<ReactElement> {
     await requireAdmin();
-    return <MembersView users={await getAllUsers()} />;
+    return <MembersView users={await getAllMembers()} />;
 }

@@ -7,12 +7,24 @@ import { InsertProfile, profilesTable } from './schema/profiles';
 import { addressesTable, InsertAddress } from './schema/addresses';
 import { copyDefaultProfileImageToFolder } from './files-db';
 import { DEFAULT_PROFILE_IMAGE } from '../_utils/utils';
+import { Member } from '../_types/member';
 
 /**
  * Retrieve all users.
  */
 export async function getAllUsers(): Promise<User[]> {
     return await databaseClient.select().from(users);
+}
+
+/**
+ * Retrieve all users together with their profile image name, in one query. Users without a profile get an empty image name.
+ */
+export async function getAllMembers(): Promise<Member[]> {
+    const rows = await databaseClient
+        .select({ user: users, image: profilesTable.image })
+        .from(users)
+        .leftJoin(profilesTable, eq(profilesTable.userId, users.id));
+    return rows.map(({ user, image }) => ({ ...user, profileImage: image ?? '' }));
 }
 
 /**

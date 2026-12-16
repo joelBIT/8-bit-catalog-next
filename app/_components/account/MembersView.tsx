@@ -2,11 +2,11 @@
 
 import { ReactElement, useState } from "react";
 import { useRouter } from "next/navigation";
-import type { User } from "@/app/_db/schema/auth/users";
+import type { Member } from "@/app/_types/member";
 import { AddUserModal } from "@/app/_components/account/modals";
 import { UserList } from "@/app/_components/account/lists";
 
-export function MembersView({ users }: { users: User[] }): ReactElement {
+export function MembersView({ users }: { users: Member[] }): ReactElement {
     const [query, setQuery] = useState('');
     const [modal, setModal] = useState(false);
     const router = useRouter();

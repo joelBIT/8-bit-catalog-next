@@ -1,34 +1,19 @@
 'use client';
 
-import { ReactElement, useEffect, useState } from "react";
+import { ReactElement, useState } from "react";
 import Image from "next/image";
-import { User } from "@/app/_db/schema/auth/users";
-import { Profile } from "@/app/_db/schema/profiles";
-import { getMonthText } from "@/app/_utils/utils";
-import { getProfileByUserIdRequest } from "@/app/_client/client";
+import type { Member } from "@/app/_types/member";
+import { DEFAULT_PROFILE_IMAGE, getMonthText, profileImageUrl } from "@/app/_utils/utils";
 
 import "./UserListEntry.css";
 
 /**
  * Corresponds to an entry in a user list. The 'enrolled' parameter is the date when the user was registered.
+ * Everything shown here comes with the member, so the entry makes no requests of its own.
  */
-export function UserListEntry({ user, onSelect } : { user: User, onSelect: (user: User) => void }): ReactElement {
+export function UserListEntry({ user, onSelect } : { user: Member, onSelect: (user: Member) => void }): ReactElement {
     const [showModal, setShowModal] = useState<boolean>(false);
-    const [profile, setProfile] = useState<Profile>();
-    const STORAGE_URL = process.env.NEXT_PUBLIC_IMAGE + `${user.id}/`;
-
-    useEffect(() => {
-        getProfile();
-    }, [])
-
-    async function getProfile(): Promise<void> {
-        try {
-            const profile = await getProfileByUserIdRequest(user.id);
-            setProfile(profile);
-        } catch (error) {
-            console.log(error);
-        }
-    }
+    const imageUrl = profileImageUrl(user.id, user.profileImage || DEFAULT_PROFILE_IMAGE);      // default image if the user has no profile
 
     function convertDate(date: Date): string {
         return `${getMonthText(date.getMonth())} ${date.getUTCDate()}, ${date.getFullYear()}`;
@@ -37,7 +22,7 @@ export function UserListEntry({ user, onSelect } : { user: User, onSelect: (user
     return (
         <li className="userListEntry" key={user.id}>
             <Image
-                src={STORAGE_URL + profile?.image}
+                src={imageUrl}
                 unoptimized
                 className="listEntry-figure__cover"
                 onMouseEnter={() => setShowModal(true)}
@@ -50,7 +35,7 @@ export function UserListEntry({ user, onSelect } : { user: User, onSelect: (user
 
             <section className={showModal ? "image-modal-show" : "hidden"}>
                 <Image
-                    src={STORAGE_URL + profile?.image}
+                    src={imageUrl}
                     unoptimized
                     className="listEntry-figure__cover"
                     alt="Member profile image"
