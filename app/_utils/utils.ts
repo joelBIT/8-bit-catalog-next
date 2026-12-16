@@ -1,5 +1,6 @@
 import { Game } from "../_db/schema/games";
 import { SortOrder } from "../_types/types";
+import { ALLOWED_IMAGE_TYPES } from './upload';
 
 export const ALL_OPTION_VALUE = "All";
 
@@ -75,18 +76,7 @@ export function getPlayersList(): string[] {
 /**
  * The types of files that a user is permitted to upload.
  */
-export const fileTypes = [
-    'image/apng',
-    'image/bmp',
-    'image/gif',
-    'image/jpeg',
-    'image/pjpeg',
-    'image/png',
-    'image/svg+xml',
-    'image/tiff',
-    'image/webp',
-    `image/x-icon`
-];
+export const fileTypes = ALLOWED_IMAGE_TYPES;
 
 /**
  * Test if localstorage is available. Favourite games are added to localstorage if true. If false,

@@ -3,7 +3,7 @@ import 'server-only';
 import { eq } from 'drizzle-orm';
 import { databaseClient } from './db';
 import { Profile, profilesTable, InsertProfile } from './schema/profiles';
-import { uploadFile } from './files-db';
+import { deleteFile, uploadFile } from './files-db';
 
 const PROFILE_IMAGES_STORAGE = "catalog";
 
@@ -29,11 +29,24 @@ export async function updateProfileByUserId(profile: InsertProfile): Promise<voi
 }
 
 /**
- * The profile image is stored in a folder named as the user's id.
+ * The profile image is stored in a folder named as the user's id. The file gets a generated name, so the client can neither choose
+ * the path nor overwrite other files. The previous image is deleted. Returns the name of the new image.
  */
-export async function updateProfileImageById(id: string, image: File): Promise<void> {
-    await uploadFile(image, PROFILE_IMAGES_STORAGE, id + "/");   // uploads the image file to a bucket.
-    await updateUserImage(id, image.name);  // updates the image name since this name is used to reference the uploaded image file.
+export async function updateProfileImageById(id: string, image: File): Promise<string> {
+    const { image: previousImage } = await getProfileByUserId(id);
+    const storedName = await uploadFile(image, PROFILE_IMAGES_STORAGE, id + "/", { generateName: true });   // uploads the image file to a bucket.
+
+    try {
+        await updateUserImage(id, storedName);  // updates the image name since this name is used to reference the uploaded image file.
+    } catch (error) {
+        await deleteFile(PROFILE_IMAGES_STORAGE, `${id}/${storedName}`);    // do not leave a file nothing points to
+        throw error;
+    }
+
+    if (previousImage && previousImage !== storedName) {
+        await deleteFile(PROFILE_IMAGES_STORAGE, `${id}/${previousImage}`);
+    }
+    return storedName;
 }
 
 // Updates the name of the image used as a profile image. This image name is used to reference the image file stored in a bucket somewhere else.

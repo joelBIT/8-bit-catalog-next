@@ -1,6 +1,7 @@
 'use server';
 
 import { requireUser } from "../_auth/server-functions";
+import { InvalidFileError, isChosenFile } from "../_db/files-db";
 import { updateProfileByUserId, updateProfileImageById } from "../_db/profiles-db";
 import { InsertProfile, insertProfileSchema } from "../_db/schema/profiles";
 import { ActionState } from "../_types/types";
@@ -35,20 +36,23 @@ export async function updateProfile(_prevState: ActionState, formData: FormData)
 }
 
 /**
- * Update profile image.
+ * Update profile image. The image is checked on the server (type, content and size) before it is stored.
  */
 export async function updateProfileImage(_prevState: ActionState & {image: string}, formData: FormData): Promise<ActionState & {image: string}> {
     const user = await requireUser();
     try {
-        const profileImage = formData.get('profileImage') as File;
-        if (profileImage.name !== 'undefined') {                        // Profile image has been changed
-            await updateProfileImageById(user.id, profileImage);             // Upload new profile image
-            return { message: 'The profile image was successfully updated', success: true, image: profileImage.name };
+        const profileImage = formData.get('profileImage');
+        if (isChosenFile(profileImage)) {                                    // Profile image has been changed
+            const storedName = await updateProfileImageById(user.id, profileImage);    // Upload new profile image
+            return { message: 'The profile image was successfully updated', success: true, image: storedName };
         } else {
             return { message: 'The profile image was successfully updated', success: true, image: _prevState.image };
         }
     } catch (error) {
         console.log(error);
+        if (error instanceof InvalidFileError) {
+            return { message: error.message, success: false, image: _prevState.image };
+        }
         return { message: 'The profile image could not be updated', success: false, image: _prevState.image };
     }
 }

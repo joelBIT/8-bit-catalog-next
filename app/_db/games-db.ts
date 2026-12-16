@@ -2,28 +2,27 @@ import 'server-only';
 
 import { asc, eq } from 'drizzle-orm';
 import { databaseClient } from './db';
-import { uploadFile } from './files-db';
+import { isChosenFile, uploadFile } from './files-db';
 import { Game, gamesTable, InsertGame } from './schema/games';
 
 
 
 
 /**
- * Updates an existing game. If a new cover has been chosen it is uploaded to a storage bucket. After that the
+ * Updates an existing game. If a new cover has been chosen it is validated and uploaded to a storage bucket. After that the
  * cover name is updated for the game in the database since this cover name is used to reference the
- * cover image in the storage bucket.
+ * cover image in the storage bucket. The name is decided when the file is stored, so it is the stored name that is saved.
  */
-export async function updateGameById(gameId: number, game: InsertGame, file: File): Promise<void> {
-    if (file.name !== 'undefined') {                            // New game cover was chosen so the cover file must be uploaded to the storage bucket
-        await uploadFile(file);
+export async function updateGameById(gameId: number, game: InsertGame, file: FormDataEntryValue | null): Promise<void> {
+    const { cover: _cover, ...data } = game;     // The cover is handled separately (not updated if not changed)
+    if (isChosenFile(file)) {                    // New game cover was chosen so the cover file must be uploaded to the storage bucket
+        const storedName = await uploadFile(file);
         await databaseClient
             .update(gamesTable)
-            .set({ cover: game.cover })
+            .set({ cover: storedName })
             .where(eq(gamesTable.id, gameId));     // Update game cover name
-    } 
-    
-    const { cover, ...data } = game;             // Remove cover property since the cover is already taken care of (not updated if not changed)
-    console.log(`cover ${cover} not updated`);
+    }
+
     await databaseClient
         .update(gamesTable)
         .set(data)
