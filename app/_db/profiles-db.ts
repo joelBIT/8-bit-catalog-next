@@ -4,15 +4,22 @@ import { eq } from 'drizzle-orm';
 import { databaseClient } from './db';
 import { Profile, profilesTable, InsertProfile } from './schema/profiles';
 import { deleteFile, uploadFile } from './files-db';
+import { tryEnsureProfileAndAddress } from './users-db';
 
 const PROFILE_IMAGES_STORAGE = "catalog";
 
 
 /**
- * Retrieve profile information about the user with supplied user ID.
+ * Retrieve profile information about the user with supplied user ID. If the user has no profile (creating it when the account
+ * was created failed) it is created now, so the user is not locked out of the dashboard.
  */
 export async function getProfileByUserId(userId: string): Promise<Profile> {
-    const response = await databaseClient.select().from(profilesTable).where(eq(profilesTable.userId, userId)).limit(1);
+    let response = await databaseClient.select().from(profilesTable).where(eq(profilesTable.userId, userId)).limit(1);
+    if (response?.length !== 1) {
+        await tryEnsureProfileAndAddress(userId);
+        response = await databaseClient.select().from(profilesTable).where(eq(profilesTable.userId, userId)).limit(1);
+    }
+
     if (response?.length !== 1) {
         console.log(`Could not find profile for user with ID ${userId}`);
         throw new Error(`Could not find profile for user with ID ${userId}`)

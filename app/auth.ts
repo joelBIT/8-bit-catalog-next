@@ -11,10 +11,8 @@ import * as accountSchema from "./_db/schema/auth/accounts";
 import * as userSchema from "./_db/schema/auth/users";
 import * as profileSchema from "./_db/schema/profiles";
 import * as addressesSchema from "./_db/schema/addresses";
-import { profilesTable } from "./_db/schema/profiles";
-import { addressesTable } from "./_db/schema/addresses";
-import { DEFAULT_PROFILE_IMAGE, ROLE_ADMIN, ROLE_USER } from "./_utils/utils";
-import { copyDefaultProfileImageToFolder } from "./_db/files-db";
+import { ROLE_ADMIN, ROLE_USER } from "./_utils/utils";
+import { ensureProfileAndAddress } from "./_db/users-db";
 import { sendEmail } from "./_utils/email";
 
 export const auth = betterAuth({
@@ -35,14 +33,14 @@ export const auth = betterAuth({
         user: {
             create: {
                 after: async (user, ctx) => {
-                    await databaseClient.insert(profilesTable).values({
-                        userId: user.id,
-                        image: DEFAULT_PROFILE_IMAGE
-                    });
-                    await databaseClient.insert(addressesTable).values({
-                        userId: user.id
-                    });
-                    await copyDefaultProfileImageToFolder(`${user.id}/${DEFAULT_PROFILE_IMAGE}`)
+                    // Creates the profile and address in one transaction and copies the default profile image. A failure is only
+                    // logged: the user already exists, and getProfileByUserId / getAddressByUserId create anything that is missing
+                    // the next time it is needed.
+                    try {
+                        await ensureProfileAndAddress(user.id);
+                    } catch (error) {
+                        console.error(`Could not create profile and address for user ${user.id}`, error);
+                    }
                 }
             }
         }

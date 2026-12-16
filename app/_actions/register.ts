@@ -26,6 +26,14 @@ export async function register(_prevState: ActionState, formData: FormData): Pro
         birthDateValue = null;
     }
 
+    let birthDate: Date | null = null;
+    if (birthDateValue) {
+        birthDate = new Date(birthDateValue);
+        if (Number.isNaN(birthDate.getTime()) || birthDate.getTime() > Date.now()) {
+            return { message: 'Enter a valid birth date', success: false };
+        }
+    }
+
     if (password !== passwordRepeat) {
         return { message: 'Passwords must be equal', success: false };
     }
@@ -58,7 +66,13 @@ export async function register(_prevState: ActionState, formData: FormData): Pro
             headers: await headers()        // This endpoint requires session cookies.
         });
 
-        await createAddressAndProfile(data.user.id, {userId: data.user.id, phone, birthDate: birthDateValue ? new Date(birthDateValue) : null}, {userId: data.user.id, street, city, country});
+        // The account and the activation email exist now, so a failure to save the extra details must not be reported as a failed
+        // sign-up. The profile is created when it is first needed and the user can fill in the details in settings.
+        try {
+            await createAddressAndProfile(data.user.id, {userId: data.user.id, phone, birthDate}, {userId: data.user.id, street, city, country});
+        } catch (error) {
+            console.log(error);
+        }
         return { message: 'If this email can be used, an activation link has been sent. Check your inbox.', success: true };
     } catch (error) {
         console.log(error);

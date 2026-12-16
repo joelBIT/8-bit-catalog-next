@@ -101,19 +101,29 @@ export async function deleteFile(storage: string, path: string): Promise<void> {
 /**
  * The default profile image is always located in the same place with the same name. Only supply the destination path to where
  * the default profile image should be copied. A signed-in user may change his/hers profile image at any later time.
+ *
+ * Best effort: a failure is logged and never thrown. A missing default image is cosmetic and must not make signing up
+ * or opening the dashboard fail.
  */
 export async function copyDefaultProfileImageToFolder(destinationPath: string): Promise<void> {
-    await fetch(`${databaseURL()}/storage/v1/object/copy`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'apikey': databaseKey(),
-            'Authorization': `Bearer ${databaseKey()}`
-        },
-        body: JSON.stringify({
-            bucketId: PROFILE_BUCKET,
-            sourceKey: DEFAULT_PROFILE_IMAGE,
-            destinationKey: destinationPath     // e.g. 'userId/image.png'
-        })
-    });
+    try {
+        const response = await fetch(`${databaseURL()}/storage/v1/object/copy`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'apikey': databaseKey(),
+                'Authorization': `Bearer ${databaseKey()}`
+            },
+            body: JSON.stringify({
+                bucketId: PROFILE_BUCKET,
+                sourceKey: DEFAULT_PROFILE_IMAGE,
+                destinationKey: destinationPath     // e.g. 'userId/image.png'
+            })
+        });
+        if (!response.ok) {
+            console.log(`Could not copy the default profile image to ${destinationPath} (status ${response.status})`);
+        }
+    } catch (error) {
+        console.log(error);
+    }
 }
