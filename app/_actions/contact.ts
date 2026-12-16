@@ -1,12 +1,12 @@
 'use server';
 
-import { headers } from "next/headers";
 import { z } from "zod";
 import { ContactState } from "@/app/_types/types";
 import ContactMessageEmail from "../_components/email/ContactMessageEmail";
 import { countRecentContactRequests, recordContactRequest } from "../_db/contact-db";
 import { readFormValues } from "../_utils/utils";
 import { sendEmail } from "../_utils/email";
+import { getClientIp } from "../_utils/rate-limit";
 
 const MAX_REQUESTS_PER_HOUR = 3;
 
@@ -29,14 +29,18 @@ export async function sendContactEmail(_prevState: ContactState, formData: FormD
     const { name, email, message } = parsed.data;
 
     try {
+        // If the IP cannot be determined the limit is skipped: all such clients would otherwise share one bucket.
         const ip = await getClientIp();
-        const recent = await countRecentContactRequests(ip, new Date(Date.now() - 60 * 60 * 1000));
-        if (recent >= MAX_REQUESTS_PER_HOUR) {
-            return { message: 'Too many messages. Please try again later.', success: false, values };
+        if (ip) {
+            const recent = await countRecentContactRequests(ip, new Date(Date.now() - 60 * 60 * 1000));
+            if (recent >= MAX_REQUESTS_PER_HOUR) {
+                return { message: 'Too many messages. Please try again later.', success: false, values };
+            }
+            await recordContactRequest(ip);     // counted before sending so failed sends count too
         }
-        await recordContactRequest(ip);         // counted before sending so failed sends count too
 
-        sendEmail({to: `${process.env.CONTACT_EMAIL}`, subject: 'Contact question', react: ContactMessageEmail(email, name, message)});
+        // Awaited so a failed send is reported to the user, and so a serverless function is not stopped before the email leaves.
+        await sendEmail({to: `${process.env.CONTACT_EMAIL}`, subject: 'Contact question', react: ContactMessageEmail(email, name, message)});
 
         return { message: 'The message was sent', success: true };      // no `values`: the form clears
     } catch (error) {
@@ -50,13 +54,3 @@ const contactSchema = z.object({
     email: z.email('Enter a valid email address').max(254),
     message: z.string().trim().min(10, 'Message is too short').max(2000, 'Message is too long (max 2000 characters)')
 });
-
-/**
- * Keep track of client IP to limit requests per hour.
- */
-async function getClientIp(): Promise<string> {
-    const requestHeaders = await headers();
-    return requestHeaders.get('x-forwarded-for')?.split(',')[0].trim()
-        ?? requestHeaders.get('x-real-ip')
-        ?? 'unknown';
-}
