@@ -16,7 +16,7 @@ import { Game, gamesTable } from './schema/games';
 export async function getFavouritesByUserId(userId: string): Promise<Game[]> {
     const response = await databaseClient.select().from(favouritesTable).where(eq(favouritesTable.userId, userId));
 
-    if (response) {
+    if (response && response.length > 0) {      // inArray with an empty list is an error in some versions of Drizzle
         const ids = response.map((game: { gameId: number; }) => game.gameId);
         return await databaseClient.select().from(gamesTable).where(inArray(gamesTable.id, ids));
     }

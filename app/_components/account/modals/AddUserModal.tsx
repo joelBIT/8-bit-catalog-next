@@ -1,6 +1,8 @@
 'use client';
 
 import { ReactElement, useActionState, useEffect, useRef, useState } from "react";
+import { createMember } from "@/app/_actions/members";
+import { StateMessage } from "@/app/_components/common";
 
 import "./AddUserModal.css";
 
@@ -9,8 +11,11 @@ import "./AddUserModal.css";
  * verification process.
  */
 export function AddUserModal({ close }: { close: () => void }): ReactElement {
-    //const [state, formAction] = useActionState(createUserAndAccountAsAdmin, { message: '', success: false });
+    const [state, formAction, isPending] = useActionState(createMember, { message: '', success: false });
     const [isVisible, setVisible] = useState<boolean>(false);
+    const [name, setName] = useState<string>('');
+    const [email, setEmail] = useState<string>('');
+    const [password, setPassword] = useState<string>('');
     const modalRef = useRef<HTMLDialogElement>(null);
 
     useEffect(() => {
@@ -18,27 +23,52 @@ export function AddUserModal({ close }: { close: () => void }): ReactElement {
             modalRef.current?.showModal();
         }
     }, [])
+
+    // The fields are controlled so what the admin typed is kept when adding the member fails. They are emptied when it worked.
+    useEffect(() => {
+        if (state.success) {
+            setName('');
+            setEmail('');
+            setPassword('');
+        }
+    }, [state]);
     
     function closeModal(): void {
         modalRef.current?.close();
-        //state.message = '';
         close();
-    }
-
-    async function createUser(): Promise<void> {
-            // TODO: Implement this operation
     }
 
     return (
         <dialog id="addUserModal" ref={modalRef} className="modal-dialog">
-            <form action={createUser} className="modal-content">
+            <form action={formAction} className="modal-content">
                 <h1 className="modal__text"> Add member </h1>
+
+                <section className="input">
+                    <input 
+                        id="name"
+                        name="name" 
+                        type="text"
+                        value={name}
+                        onChange={event => setName(event.target.value)}
+                        placeholder="SET NAME"
+                        className="form__field"
+                        autoComplete="off" 
+                        maxLength={100}
+                        required 
+                    />
+
+                    <span className="form__field-label">
+                        Name
+                    </span>
+                </section>
 
                 <section className="input">
                     <input 
                         id="email"
                         name="email" 
                         type="email"
+                        value={email}
+                        onChange={event => setEmail(event.target.value)}
                         placeholder="SET EMAIL"
                         className="form__field"
                         autoComplete="off" 
@@ -55,9 +85,12 @@ export function AddUserModal({ close }: { close: () => void }): ReactElement {
                         id="password"
                         name="password"
                         type={isVisible ? "text" : "password"}
+                        value={password}
+                        onChange={event => setPassword(event.target.value)}
                         placeholder="SET PASSWORD"
                         className="form__field"
-                        autoComplete="none" 
+                        autoComplete="new-password" 
+                        minLength={8}
                         required 
                     />
 
@@ -74,9 +107,11 @@ export function AddUserModal({ close }: { close: () => void }): ReactElement {
                         {isVisible ? "visibility_off" : "visibility"}
                     </button>
                 </section>
+
+                <StateMessage state={state} />
                 
                 <span onClick={closeModal} className="closeButton" />
-                <button type="submit" className="button__link"> Confirm </button>
+                <button type="submit" className="button__link" disabled={isPending}> {isPending ? 'Adding...' : 'Confirm'} </button>
             </form>
         </dialog>
     );

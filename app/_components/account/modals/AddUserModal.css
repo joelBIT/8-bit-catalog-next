@@ -12,7 +12,8 @@
         & .input {
             width: 50%;
 
-            & #email, 
+            & #name,
+            #email, 
             #password {
                 font-family: "arima", sans-serif;
                 background-color: var(--color-real-black);

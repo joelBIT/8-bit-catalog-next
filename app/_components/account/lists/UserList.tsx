@@ -39,7 +39,7 @@ export function UserList({ users }: { users: Member[] }): ReactElement {
 
     return (
         <ul id="userList">
-            { openModal && Object.keys(selectedUser).length > 0 ? <UserModal userId={selectedUser.id} close={() => closeUserModal()} /> : <></> }
+            { openModal && Object.keys(selectedUser).length > 0 ? <UserModal userId={selectedUser.id} email={selectedUser.email} close={() => closeUserModal()} /> : <></> }
 
             { users.map(user => <UserListEntry user={user} key={user.id} onSelect={openUserModal} />) }
         </ul>

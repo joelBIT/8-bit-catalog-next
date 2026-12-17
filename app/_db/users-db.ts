@@ -7,7 +7,7 @@ import { InsertProfile, profilesTable } from './schema/profiles';
 import { addressesTable, InsertAddress } from './schema/addresses';
 import { copyDefaultProfileImageToFolder } from './files-db';
 import { DEFAULT_PROFILE_IMAGE } from '../_utils/utils';
-import { Member } from '../_types/member';
+import type { Member } from '../_types/member';
 
 /**
  * Retrieve all users.
@@ -49,6 +49,13 @@ export async function ensureProfileAndAddress(userId: string): Promise<boolean> 
         await copyDefaultProfileImageToFolder(`${userId}/${DEFAULT_PROFILE_IMAGE}`);
     }
     return created;
+}
+
+/**
+ * Marks the user's email as verified. Used when an admin creates an account, which skips the verification email.
+ */
+export async function markEmailVerified(userId: string): Promise<void> {
+    await databaseClient.update(users).set({ emailVerified: true }).where(eq(users.id, userId));
 }
 
 /**
