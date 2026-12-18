@@ -23,30 +23,13 @@
         min-height: 80vh;
         width: 100%;
         max-width: 1400px;
-        border: 1px solid var(--color-auth-border);
         margin: 3rem;
         margin-bottom: 5rem;
-        border-radius: 24px;
 
-        & .welcome-text {
+        & .logo-section {
             display: flex;
             flex-direction: column;
             align-items: center;
-            font-family: playfair display, sans-serif;
-            color: var(--color-list-border);
-            font-size: 3rem;
-            font-weight: 100;
-            text-transform: uppercase;
-            margin: 1rem;
-            text-align: center;
-
-            & .line {
-                width: 100px;
-                height: 0;
-                border: 1px solid #d23c3c30;
-                margin: 3px;
-                display: inline-block;
-            }
         }
 
         & #searchGameArea {
@@ -56,17 +39,16 @@
             gap: 2rem;
             text-align: center;
             position: relative;
-            padding-top: 2rem;
             width: 100%;
             max-width: 40rem;
 
             & .search-text {
                 font-family: poppins, sans-serif;
-                font-size: 1.3rem;
+                font-size: 1rem;
                 padding-left: 0.2rem;
                 padding-right: 0.2rem;
                 font-weight: 400;
-                line-height: 35px;
+                line-height: 25px;
                 color: var(--color-heading);
             }
 
@@ -76,38 +58,6 @@
                 position: absolute;
                 white-space: nowrap;
                 font-size: 1.1rem;
-            }
-        }
-    }
-
-    & .presentation {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        align-items: center;
-        align-self: flex-end;
-        gap: 3rem;
-        height: 100%;
-        width: 50%;
-        padding: 1rem;
-        backdrop-filter: blur(7px);
-        background-color: #ffffff10;
-        border-top-right-radius: 24px;
-        border-bottom-right-radius: 24px;
-
-        & .logo-section {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-
-            & .logo-text {
-                font-family: playfair display, sans-serif;
-                color: var(--color-list-border);
-                font-size: 1.5rem;
-                font-weight: 100;
-                text-transform: uppercase;
-                margin: 1rem;
-                text-align: center;
             }
         }
     }
@@ -173,16 +123,6 @@
     }
 }
 
-@media (max-width: 1000px) {
-    #landingPage {
-        & .presentation {
-            width: 100%;
-            border-top-left-radius: 24px;
-            border-bottom-left-radius: 24px;
-        }
-    }
-}
-
 @media (max-width: 600px) {
     #landingPage {
         & #catalogDescription {
@@ -190,13 +130,6 @@
             margin-bottom: 3rem;
             border-radius: 0;
             border: none;
-
-            & .presentation {
-                border-top-left-radius: 0;
-                border-bottom-left-radius: 0;
-                border-top-right-radius: 0;
-                border-bottom-right-radius: 0;
-            }
 
             & #searchGameArea {
                 & .message-failure {
@@ -215,11 +148,6 @@
             gap: 2rem;
             margin: 0.5rem;
             margin-bottom: 3rem;
-
-            & .welcome-text {
-                font-size: 2.5rem;
-                margin: 0;
-            }
 
             & #searchGameArea {
                 & .search-text {

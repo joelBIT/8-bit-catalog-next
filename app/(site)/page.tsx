@@ -16,27 +16,20 @@ export default async function Home(): Promise<ReactElement> {
         <main id="landingPage">
             <section id="firstSection">
                 <section id="catalogDescription">
-                    <article className="presentation">
-                        <h1 className="welcome-text">
-                            Welcome to
-                            <hr className="line" />
-                        </h1>
-                        
-                        <section className="logo-section">
-                            <Logo />
-                            <h1 className="logo-text">Every cartridge tells a story</h1>
-                        </section>
-                        
-                        <section id="searchGameArea">
-                            <p className="search-text">
-                                A catalog, an archive, and a clubhouse. All built for one console that never really left.
-                                Choose among approximately <b>1000</b> games released for the <b>Nintendo Entertainment System</b>.
-                            </p>
-                            <Suspense fallback={<p className="search-text"> Loading games... </p>}>
-                                <GameSuggestions />
-                            </Suspense>
-                        </section>
-                    </article>
+                    
+                    <section className="logo-section">
+                        <Logo />
+                    </section>
+                    
+                    <section id="searchGameArea">
+                        <p className="search-text">
+                            A catalog, an archive, and a clubhouse. All built for one console that never really left.
+                            Choose among approximately <b>1000</b> games released for the <b>Nintendo Entertainment System</b>.
+                        </p>
+                        <Suspense fallback={<p className="search-text"> Loading games... </p>}>
+                            <GameSuggestions />
+                        </Suspense>
+                    </section>
                 </section>
             </section>
 

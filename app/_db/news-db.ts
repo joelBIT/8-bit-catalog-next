@@ -16,7 +16,7 @@ export async function getAllNews(): Promise<News[]> {
 }
 
 /**
- * Retrieve the 6 most viewed news.
+ * Retrieve the 4 most recently published news.
  */
 export async function getTopNews(): Promise<News[]> {
     return await databaseClient.select().from(newsTable).limit(4).orderBy(desc(newsTable.published));
@@ -36,3 +36,4 @@ export async function getNewsById(id: number): Promise<News | undefined> {
 export async function createNews(heading: string, text: string): Promise<void> {
     await databaseClient.insert(newsTable).values({ heading, text, author: 'Joel Rollny', image: 'keyboard.avif' });
 }
+
