@@ -69,10 +69,6 @@ function CollectionHeading(): ReactElement {
             <div className="collection-title">
                 Game Collection
             </div>
-
-            <p className="collection-text">
-                Build your collection of games
-            </p>
         </section>
     );
 }

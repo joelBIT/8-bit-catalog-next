@@ -19,14 +19,6 @@
             font-family: "iceland", sans-serif;
             font-size: 10rem;
         }
-
-        & .collection-text {
-            font-family: poppins, sans-serif;
-            font-size: 1.5rem;
-            padding-left: 4rem;
-            color: var(--color-text);
-            letter-spacing: 1px;
-        }
     }
 
     & .no-collection__text {
@@ -85,11 +77,6 @@
         & .collection-heading {
             & .collection-title {
                 font-size: 4rem;
-            }
-
-            & .collection-text {
-                font-size: 1rem;
-                padding-left: 0;
             }
         }
     }
