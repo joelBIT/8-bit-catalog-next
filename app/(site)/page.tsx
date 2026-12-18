@@ -16,7 +16,6 @@ export default async function Home(): Promise<ReactElement> {
         <main id="landingPage">
             <section id="firstSection">
                 <section id="catalogDescription">
-                    
                     <section className="logo-section">
                         <Logo />
                     </section>
@@ -31,6 +30,8 @@ export default async function Home(): Promise<ReactElement> {
                         </Suspense>
                     </section>
                 </section>
+
+                <div className="darken-image-first" />
             </section>
 
             <section id="secondSection">
