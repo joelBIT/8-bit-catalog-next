@@ -5,7 +5,8 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useCollection } from "@/app/_hooks";
 import { URL_TIMELINE_PAGE, URL_DASHBOARD_PAGE, URL_COLLECTION_PAGE, URL_HOME, URL_LOGIN_PAGE, URL_SEARCH_PAGE } from "@/app/_utils/utils";
-import { DashboardDropdown, Hamburger } from ".";
+import { DashboardDropdown } from "./DashboardDropdown";
+import { Hamburger } from "./Hamburger";
 import { signOut } from "@/app/_auth/client-functions";
 
 import "./NavBar.css";

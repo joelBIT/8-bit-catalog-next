@@ -2,7 +2,7 @@
 
 import { ReactElement } from "react";
 import Link from "next/link";
-import { NavBar } from ".";
+import { NavBar } from "./NavBar";
 import { URL_HOME } from "@/app/_utils/utils";
 import { useIsAuthenticated, useIsAdmin } from "@/app/_auth/client-functions";
 import { Logo } from "../home";
