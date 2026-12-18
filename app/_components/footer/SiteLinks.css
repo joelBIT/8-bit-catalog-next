@@ -25,6 +25,11 @@
                 color: var(--color-link-active);
             }
         }
+
+        & a.active {
+            cursor: default;
+            pointer-events: none;
+        }
     }
 }
 

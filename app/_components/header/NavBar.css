@@ -88,6 +88,8 @@
 
             & .navbar__list-element-link.active {
                 color: var(--color-link-active);
+                cursor: default;
+                pointer-events: none;
             }
 
             & .login-icon,
