@@ -1,7 +1,6 @@
 import { SearchResult, Filter } from '@/app/_types/types';
 import { Address } from '../_db/schema/addresses';
 import { Game } from '../_db/schema/games';
-import { News } from '../_db/schema/news';
 import { Profile } from '../_db/schema/profiles';
 import { TimelineEvent } from '../_db/schema/timeline_events';
 import { User } from '../_db/schema/auth/users';
@@ -139,15 +138,26 @@ export async function getTimelineEventsRequest(): Promise<TimelineEvent[]> {
 }
 
 /**
- * Send newsletter to all emails subscribed for receiving the newsletter.
+ * What the newsletter route reports. `ok` is false when nothing could be sent (or the request was refused), and `error`
+ * then says why. When `ok` is true some emails may still have failed: check `failed`.
  */
-export async function sendNewsLetterRequest(news: News): Promise<void> {
+export type NewsletterResult = { ok: boolean; sent: number; failed: number; error?: string };
+
+/**
+ * Send the news with the supplied id as a newsletter to all emails subscribed for receiving the newsletter. The text that
+ * is sent is read from the database by the server.
+ */
+export async function sendNewsLetterRequest(newsId: number): Promise<NewsletterResult> {
     try {
-        await fetch(`/api/newsletter`, {
+        const response = await fetch(`/api/newsletter`, {
             method: "POST",
-            body: JSON.stringify({ text: news.text, heading: news.heading })
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ newsId })
         });
+        const body = await response.json().catch(() => ({}));
+        return { ok: response.ok, sent: body.sent ?? 0, failed: body.failed ?? 0, error: body.error };
     } catch (error) {
         console.error(error);
+        return { ok: false, sent: 0, failed: 0, error: 'Could not reach the server' };
     }
 }
