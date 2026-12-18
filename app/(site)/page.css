@@ -188,6 +188,15 @@
         & #catalogDescription {
             margin: 1rem;
             margin-bottom: 3rem;
+            border-radius: 0;
+            border: none;
+
+            & .presentation {
+                border-top-left-radius: 0;
+                border-bottom-left-radius: 0;
+                border-top-right-radius: 0;
+                border-bottom-right-radius: 0;
+            }
 
             & #searchGameArea {
                 & .message-failure {

@@ -130,7 +130,7 @@
         & .navbar__list {
             display: none;
             width: 100%;
-            background: var(--white);
+            background: var(--color-white);
             text-align: center;
             z-index: 120;
 
