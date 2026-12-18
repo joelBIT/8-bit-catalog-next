@@ -1,15 +1,18 @@
 'use client';
 
 import { useState, type ReactElement } from "react";
+import { useOptions } from "@/app/_hooks";
 
 import "./RangeSlider.css";
 
 /**
  * Slider for changing how many games are visible in the search result. 
  * When mouse state is "up" the parent is called with that chosen value (avoids parent rerendering all the time when sliding).
+ * The slider starts at the number of games that is currently showing, so it always agrees with the list.
  */
 export function RangeSlider({min, max, setSliderValue}: {min: number, max: number, setSliderValue: (value: number) => void}): ReactElement {
-    const [value, setValue] = useState<number>(min);
+    const { numberGamesShowing } = useOptions();
+    const [value, setValue] = useState<number>(Math.max(numberGamesShowing, min));      // follows the thumb while sliding
 
     return (
         <section className="rangeSlider">
