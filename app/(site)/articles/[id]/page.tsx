@@ -3,6 +3,7 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { Article } from "@/app/_types/types";
 import { URL_ARTICLES_PAGE } from "@/app/_utils/utils";
+import { parseRecordId } from "@/app/_utils/ids";
 import { getArticleById } from "@/app/_db/articles-db";
 import ErrorPage from "@/app/_components/common/ErrorPage";
 
@@ -13,9 +14,9 @@ import "./page.css";
  */
 export default async function ArticlePage({params}: {params: Promise<{ id: string }>}): Promise<ReactElement> {
     const { id } = await params;
-    const articleId = Number(id);
-    if (!Number.isInteger(articleId)) {
-        notFound();
+    const articleId = parseRecordId(id);
+    if (articleId === null) {
+        notFound();         // not a possible id, so there is nothing to look up
     }
     let article: Article | undefined;
     

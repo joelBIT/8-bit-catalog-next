@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import { convertDateToString, URL_NEWS_PAGE } from "@/app/_utils/utils";
+import { parseRecordId } from "@/app/_utils/ids";
 import { getNewsById, getTopNews } from "@/app/_db/news-db";
 import { News } from "@/app/_db/schema/news";
 import ErrorPage from "@/app/_components/common/ErrorPage";
@@ -14,9 +15,9 @@ import "./page.css";
  */
 export default async function NewsPage({params}: {params: Promise<{ id: string }>}): Promise<ReactElement> {
     const { id } = await params;
-    const newsId = Number(id);
-    if (!Number.isInteger(newsId)) {
-        notFound();
+    const newsId = parseRecordId(id);
+    if (newsId === null) {
+        notFound();         // not a possible id, so there is nothing to look up
     }
     let news: News | undefined;
     
@@ -64,7 +65,7 @@ export default async function NewsPage({params}: {params: Promise<{ id: string }
                                 <section className="top-news-list" key={news.id}>
                                     <Link 
                                         href={URL_NEWS_PAGE + `/${news.id}`} 
-                                        className={`top-news-list__heading ${parseInt(id) == news.id ? "disabled-link" : ""}`}
+                                        className={`top-news-list__heading ${newsId === news.id ? "disabled-link" : ""}`}
                                     >
                                         {news.heading}
                                     </Link>

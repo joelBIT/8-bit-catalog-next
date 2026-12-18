@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import Image from 'next/image';
 import Link from "next/link";
 import { convertDateToString, coverUrl } from "@/app/_utils/utils";
+import { parseRecordId } from "@/app/_utils/ids";
 import { getGameById } from "@/app/_db/games-db";
 import { Game } from "@/app/_db/schema/games";
 import { FavouriteButton, PlayButton } from "@/app/_components/games";
@@ -15,9 +16,9 @@ import "./page.css";
  */
 export default async function GamePage({params}: {params: Promise<{ id: string }>}): Promise<ReactElement> {
     const { id } = await params;
-    const gameId = Number(id);
-    if (!Number.isInteger(gameId)) {
-        notFound();
+    const gameId = parseRecordId(id);
+    if (gameId === null) {
+        notFound();         // not a possible id, so there is nothing to look up
     }
     let game: Game | undefined;
     
