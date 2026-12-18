@@ -20,13 +20,13 @@ const dateString = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Enter a valid releas
 const text = (label: string, max: number) => z.string().trim().min(1, `${label} is required`).max(max, `${label} is too long (max ${max} characters)`);
 
 const gameSchema = z.object({
-    id: z.coerce.number().int().min(1, 'Invalid game'),
+    id: z.coerce.number('Invalid game').int('Invalid game').min(1, 'Invalid game'),
     title: text('Title', 200),
     developer: text('Developer', 200),
     publisher: text('Publisher', 200),
     category: text('Category', 100),
     description: text('Description', 5000),
-    players: z.coerce.number().int('Players must be a whole number').min(1, 'Players must be at least 1').max(MAX_PLAYERS, `Players can be at most ${MAX_PLAYERS}`),
+    players: z.coerce.number('Players must be a whole number').int('Players must be a whole number').min(1, 'Players must be at least 1').max(MAX_PLAYERS, `Players can be at most ${MAX_PLAYERS}`),
     releaseDate: dateString
 });
 
@@ -40,15 +40,16 @@ export async function updateGame(_prevState: ActionState, formData: FormData): P
     }
 
     // Every field is read as text and checked here: nothing from the form is trusted to have the right type or size.
+    const field = (name: string) => String(formData.get(name) ?? '');     // a crafted request may leave fields out
     const parsed = gameSchema.safeParse({
-        id: formData.get('id'),
-        title: formData.get('title'),
-        developer: formData.get('developer'),
-        publisher: formData.get('publisher'),
-        category: formData.get('category'),
-        description: formData.get('description'),
-        players: formData.get('players'),
-        releaseDate: formData.get('released')
+        id: field('id'),
+        title: field('title'),
+        developer: field('developer'),
+        publisher: field('publisher'),
+        category: field('category'),
+        description: field('description'),
+        players: field('players'),
+        releaseDate: field('released')
     });
     if (!parsed.success) {
         return { message: parsed.error.issues[0].message, success: false };
