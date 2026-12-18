@@ -7,7 +7,7 @@
     width: 100%;
 
     & #gameSearch {
-        font-family: "arima", sans-serif;
+        font-family: VT323, monospace;
         color: var(--color-real-white);
         background: var(--color-real-black);
         border: 1px solid var(--color-auth-border-bottom);
