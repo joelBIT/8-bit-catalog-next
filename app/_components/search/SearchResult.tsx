@@ -7,7 +7,7 @@ import { Game } from "@/app/_db/schema/games";
 import { ScrollTopButton } from "@/app/_components/common";
 import { GameCard } from "@/app/_components/games";
 import { GameListEntry } from "@/app/_components/lists";
-import { SearchResultOptions } from "@/app/_components/search";
+import { SearchResultOptions } from "@/app/_components/search/SearchResultOptions";
 import { ALL_OPTION_VALUE, SEARCH_KEYS, sortGames } from "@/app/_utils/utils";
 
 import "./SearchResult.css";

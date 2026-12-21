@@ -1,7 +1,8 @@
 'use client';
 
 import { ReactElement } from "react";
-import { SiteLinks, FooterLogo } from ".";
+import { SiteLinks } from "./SiteLinks";
+import { FooterLogo } from "./FooterLogo";
 
 import "./Footer.css";
 

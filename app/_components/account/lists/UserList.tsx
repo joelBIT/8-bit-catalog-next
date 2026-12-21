@@ -4,7 +4,7 @@ import {ReactElement, useEffect, useState} from "react";
 import {useSearchParams} from "next/navigation";
 import type { Member } from "@/app/_types/member";
 import { UserModal } from "../modals";
-import { UserListEntry } from ".";
+import { UserListEntry } from "./UserListEntry";
 
 import "./UserList.css";
 

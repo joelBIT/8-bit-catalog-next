@@ -3,7 +3,7 @@
 import { ReactElement, useState } from "react";
 import { FAQ_ACCOUNT, FAQ_GAMES, FAQ_GENERAL } from "@/app/_utils/utils";
 import { FrequentlyAskedQuestion } from "@/app/_db/schema/faqs";
-import { FAQ } from ".";
+import { FAQ } from "./FAQ";
 
 import "./FaqContent.css";
 
