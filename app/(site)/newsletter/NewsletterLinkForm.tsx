@@ -2,6 +2,7 @@
 
 import { ReactElement, useActionState } from "react";
 import { ActionState } from "@/app/_types/types";
+import { StateMessage } from "@/app/_components/common/StateMessage";
 
 import "./NewsletterLinkForm.css";
 
@@ -30,7 +31,7 @@ export function NewsletterLinkForm({ title, buttonText, token, action }: Props):
                 </form>
             }
 
-            <p role="status"> {state.message} </p>
+            <StateMessage state={state} />
         </main>
     );
 }
