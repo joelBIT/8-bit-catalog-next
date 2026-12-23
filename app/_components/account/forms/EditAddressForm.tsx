@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactElement, useActionState } from "react";
+import { FormEvent, ReactElement, startTransition, useActionState } from "react";
 import { updateAddress } from "@/app/_actions/address";
 import { FlashMessage, SelectCountry } from "../../common";
 import { Address } from "@/app/_db/schema/addresses";
@@ -16,9 +16,19 @@ export function EditAddressForm({ address }: { address: Address }): ReactElement
     };
     const [state, formAction] = useActionState(updateAddress, initialState);
 
+    /**
+     * Starts the action without React's automatic form reset, which makes the country list jump to its first option.
+     * `action` stays on the form for submits made before the page is interactive.
+     */
+    function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+    }
+
     return (
         <>
-            <form id="editAddressForm" action={formAction}>
+            <form id="editAddressForm" action={formAction} onSubmit={handleSubmit}>
                 <SelectCountry selected={state.country ?? ''} />
 
                 <section className="information-input">

@@ -30,6 +30,8 @@ export function SelectCountry({ selected }: { selected: string }): ReactElement 
                 autoComplete="country"
                 className="input-field"
             >
+                {/* Without this a user with no saved country is shown, and saves, the first one in the list */}
+                {!selected && <option value=""> Select country </option>}
                 {COUNTRIES.map(({ value, label }) => (
                     <option value={value} key={value}> {label} </option>
                 ))}
