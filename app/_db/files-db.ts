@@ -2,7 +2,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { databaseKey, databaseURL } from './db';
 import { DEFAULT_PROFILE_IMAGE, PROFILE_BUCKET } from '../_utils/utils';
-import { IMAGE_EXTENSIONS, MAX_IMAGE_BYTES, detectImageType, safeBaseName } from '../_utils/upload';
+import { IMAGE_EXTENSIONS, IMAGE_TOO_LARGE_MESSAGE, MAX_IMAGE_BYTES, detectImageType, safeBaseName } from '../_utils/upload';
 
 const COVERS_STORAGE = "covers";
 
@@ -34,7 +34,7 @@ async function validateImage(file: File) {
         throw new InvalidFileError('The file is empty');
     }
     if (file.size > MAX_IMAGE_BYTES) {
-        throw new InvalidFileError(`The image is too large (max ${MAX_IMAGE_BYTES / 1024 / 1024} MB)`);
+        throw new InvalidFileError(IMAGE_TOO_LARGE_MESSAGE);
     }
     const header = new Uint8Array(await file.slice(0, 16).arrayBuffer());
     const type = detectImageType(header);

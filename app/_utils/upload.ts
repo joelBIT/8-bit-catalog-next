@@ -14,6 +14,7 @@ export const ALLOWED_IMAGE_TYPES = [
 export type AllowedImageType = typeof ALLOWED_IMAGE_TYPES[number];
 
 export const MAX_IMAGE_BYTES = 2 * 1024 * 1024;     // 2 MB. The server actions accept at most 3 MB (see next.config.mjs)
+export const IMAGE_TOO_LARGE_MESSAGE = `The image is too large (max ${MAX_IMAGE_BYTES / 1024 / 1024} MB)`;
 
 export const IMAGE_EXTENSIONS: Record<AllowedImageType, string> = {
     'image/jpeg': 'jpg',
