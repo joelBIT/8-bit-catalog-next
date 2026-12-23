@@ -1,9 +1,7 @@
 'use client';
 
 import { ReactElement, useActionState } from "react";
-import Link from "next/link";
 import { ActionState } from "@/app/_types/types";
-import { URL_HOME } from "@/app/_utils/utils";
 
 import "./NewsletterLinkForm.css";
 
@@ -23,7 +21,7 @@ export function NewsletterLinkForm({ title, buttonText, token, action }: Props):
 
     return (
         <main id="newsletterLink">
-            <h1> {title} </h1>
+            <h1 className="newsletter-link__heading"> {title} </h1>
 
             {!state.success &&
                 <form action={formAction}>
@@ -33,7 +31,6 @@ export function NewsletterLinkForm({ title, buttonText, token, action }: Props):
             }
 
             <p role="status"> {state.message} </p>
-            <Link href={URL_HOME}> Back to catalog </Link>
         </main>
     );
 }
