@@ -80,6 +80,7 @@ export const auth = betterAuth({
     },
     emailVerification: {
         sendOnSignUp: true,
+        sendOnSignIn: true,                // a new link when an unverified user signs in with the right password
         autoSignInAfterVerification: true,
         sendVerificationEmail: async ({ user, url }) => {
             await sendEmail({
