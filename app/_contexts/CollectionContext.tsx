@@ -81,38 +81,53 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
     }
 
     /**
-     * Adds a game as a favourite in localstorage if localstorage is available. Updates the total number of favourite pages
-     * to be consistent with the number of favourite games.
+     * Applies a change to the latest list, and saves it in localStorage for guests. The functions below may be called
+     * from a timer, when the favouritesList they can see is out of date, so the change is made with a functional update.
+     */
+    function updateFavourites(change: (current: Game[]) => Game[]): void {
+        const isGuest = !isLoggedIn;
+        if (isGuest && !isLocalStorageAvailable()) {
+            return;
+        }
+
+        setFavouritesList(current => {
+            const games = change(current);
+            if (isGuest) {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(games));      // safe to repeat: React may run this twice
+                } catch (error) {
+                    console.log(error);             // e.g. storage is full. An error thrown here would break the page
+                }
+            }
+            return games;
+        });
+    }
+
+    /**
+     * Adds a game as a favourite, in the database for a logged in user and otherwise in localStorage.
      */
     function addFavouriteGame(game: Game): void {
         if (favouritesList.some(favourite => favourite.id === game.id)) {
             return;
         }
 
-        const games = sortFavourites([...favouritesList, game]);
+        updateFavourites(current => current.some(favourite => favourite.id === game.id)
+            ? current
+            : sortFavourites([...current, game]));
 
         if (isLoggedIn) {
-            setFavouritesList(games);
             addFavouriteGameToDatabaseRequest(game.id);
-        } else if (isLocalStorageAvailable()) {
-            setFavouritesList(games);
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
         }
     }
 
     /**
-     * Removes a game from the list of favourites in localstorage if localstorage is available. Updates the total number of favourite pages
-     * to be consistent with the number of favourite games.
+     * Removes a game from the favourites, in the database for a logged in user and otherwise in localStorage.
      */
     function removeFavouriteGame(game: Game): void {
-        const games = favouritesList.filter((favourite: { id: number; }) => favourite.id !== game.id);
+        updateFavourites(current => current.filter(favourite => favourite.id !== game.id));
 
         if (isLoggedIn) {
-            setFavouritesList(games);
             deleteFavouriteGameFromDatabaseRequest(game.id);
-        } else if (isLocalStorageAvailable()) {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(games));
-            setFavouritesList(games);
         }
     }
 
