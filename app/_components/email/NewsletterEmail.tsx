@@ -1,9 +1,9 @@
-import { Section, Row, Text } from "@react-email/components";
+import { Section, Row, Text, Link } from "@react-email/components";
 
 /**
  * This email is sent to the email addresses subscribed for the newsletter.
  */
-export default function NewsletterEmail(text: string) {
+export default function NewsletterEmail(text: string, unsubscribeUrl: string) {
     return (
         <Section>
             <Section>
@@ -15,6 +15,11 @@ export default function NewsletterEmail(text: string) {
                 <Row>
                     <Text style={{ fontSize: "1.3rem"}}>
                         { text }
+                    </Text>
+                </Row>
+                <Row>
+                    <Text style={{ fontSize: "0.9rem" }}>
+                        You get this email because you subscribed. <Link href={unsubscribeUrl}> Unsubscribe </Link>
                     </Text>
                 </Row>
             </Section>

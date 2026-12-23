@@ -1,13 +1,11 @@
 'use server';
 
 import { headers } from "next/headers";
+import { APIError } from "better-auth/api";
 import { ActionState } from "../_types/types";
 import { auth } from "../auth";
 import { createAddressAndProfile } from "../_db/users-db";
-import { getClientIp, isRateLimited } from "../_utils/rate-limit";
-
-const WINDOW_MS = 60 * 60 * 1000;
-const MAX_REGISTRATIONS_PER_IP = 5;
+import { TOO_MANY_ATTEMPTS } from "../_utils/auth-limits";
 
 export async function register(_prevState: ActionState, formData: FormData): Promise<ActionState> {
     const field = (name: string) => String(formData.get(name) ?? '');   // a crafted request may omit fields
@@ -51,12 +49,6 @@ export async function register(_prevState: ActionState, formData: FormData): Pro
     }
 
     try {
-        // Checked after the cheap validation above so a mistyped form does not use up an attempt.
-        const ip = await getClientIp();
-        if (ip && await isRateLimited('register', [{ key: `ip:${ip}`, max: MAX_REGISTRATIONS_PER_IP, windowMs: WINDOW_MS }])) {
-            return { message: 'Too many attempts. Please try again later.', success: false };
-        }
-
         const data = await auth.api.signUpEmail({       // TODO: Handle when user trying to sign up with existing email and other problems
             body: {
                 name,
@@ -76,6 +68,9 @@ export async function register(_prevState: ActionState, formData: FormData): Pro
         return { message: 'If this email can be used, an activation link has been sent. Check your inbox.', success: true };
     } catch (error) {
         console.log(error);
+        if (error instanceof APIError && error.body?.code === TOO_MANY_ATTEMPTS) {
+            return { message: 'Too many attempts. Please try again later.', success: false };
+        }
         return { message: 'Could not create account', success: false };
     }
 }

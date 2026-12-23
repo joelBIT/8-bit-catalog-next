@@ -2,6 +2,7 @@ import { betterAuth, User } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { admin } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
+import { createAuthMiddleware } from "better-auth/api";
 import { databaseClient } from "./_db/db";
 import ResetPasswordEmail from "./_components/email/ResetPasswordEmail";
 import ActivationEmail from "./_components/email/ActivationEmail";
@@ -14,6 +15,7 @@ import * as addressesSchema from "./_db/schema/addresses";
 import { ROLE_ADMIN, ROLE_USER } from "./_utils/utils";
 import { ensureProfileAndAddress } from "./_db/users-db";
 import { sendEmail } from "./_utils/email";
+import { enforceAuthLimits } from "./_utils/auth-limits";
 
 export const auth = betterAuth({
     baseURL: process.env.BETTER_AUTH_URL,
@@ -29,6 +31,12 @@ export const auth = betterAuth({
         },
         usePlural: true
     }),
+    hooks: {
+        // Runs for the public routes (/api/auth/...) and for auth.api calls from server actions, so neither can skip the limits
+        before: createAuthMiddleware(async (ctx) => {
+            await enforceAuthLimits(ctx.path, ctx.body);
+        })
+    },
     databaseHooks: {
         user: {
             create: {

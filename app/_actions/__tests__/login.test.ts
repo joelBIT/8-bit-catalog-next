@@ -3,7 +3,6 @@ import { login } from '../login';
 import { auth } from '../../auth';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
-import { getClientIp, isRateLimited } from '../../_utils/rate-limit';
 
 jest.mock('server-only', () => ({}));
 jest.mock('next/headers', () => ({ headers: jest.fn(async () => new Headers()) }));
@@ -18,12 +17,7 @@ jest.mock('better-auth/api', () => ({
     },
 }));
 jest.mock('../../auth', () => ({ auth: { api: { signInEmail: jest.fn() } } }));
-jest.mock('../../_db/auth-attempts-db', () => ({}));      // rate-limit.ts imports it; only emailKey is used for real here
-jest.mock('../../_utils/rate-limit', () => ({
-    ...jest.requireActual('../../_utils/rate-limit'),
-    getClientIp: jest.fn(),
-    isRateLimited: jest.fn(),
-}));
+jest.mock('../../_db/auth-attempts-db', () => ({}));      // auth-limits.ts imports it through rate-limit.ts
 
 const { APIError } = jest.requireMock('better-auth/api');
 const signInEmail = auth.api.signInEmail as unknown as jest.Mock;
@@ -38,8 +32,6 @@ function form(values: Record<string, string>): FormData {
 beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, 'log').mockImplementation(() => {});
-    (getClientIp as unknown as jest.Mock).mockResolvedValue('1.2.3.4');
-    (isRateLimited as unknown as jest.Mock).mockResolvedValue(false);
     signInEmail.mockResolvedValue({});
 });
 
@@ -52,31 +44,12 @@ describe('login', () => {
         expect(redirect).toHaveBeenCalledWith('/dashboard');
     });
 
-    it('limits per email and per IP', async () => {
-        await expect(login(state, form({ email: '  A@B.se ', password: 'x' }))).rejects.toThrow('NEXT_REDIRECT');
-
-        expect(isRateLimited).toHaveBeenCalledWith('login', [
-            { key: 'email:a@b.se', max: 5, windowMs: 15 * 60 * 1000 },
-            { key: 'ip:1.2.3.4', max: 10, windowMs: 15 * 60 * 1000 },
-        ]);
-    });
-
-    it('limits only per email when the IP is unknown', async () => {
-        (getClientIp as unknown as jest.Mock).mockResolvedValue(null);
-        await expect(login(state, form({ email: 'a@b.se', password: 'x' }))).rejects.toThrow('NEXT_REDIRECT');
-
-        const limits = (isRateLimited as unknown as jest.Mock).mock.calls[0][1];
-        expect(limits).toHaveLength(1);
-        expect(limits[0].key).toBe('email:a@b.se');
-    });
-
-    it('does not try to sign in when rate limited', async () => {
-        (isRateLimited as unknown as jest.Mock).mockResolvedValue(true);
+    it('tells the user when rate limited', async () => {
+        signInEmail.mockRejectedValue(new APIError('TOO_MANY_REQUESTS', { code: 'TOO_MANY_ATTEMPTS' }));
 
         const result = await login(state, form({ email: 'a@b.se', password: 'x' }));
 
         expect(result).toEqual({ message: 'Too many attempts. Please try again later.', success: false });
-        expect(signInEmail).not.toHaveBeenCalled();
         expect(redirect).not.toHaveBeenCalled();
     });
 

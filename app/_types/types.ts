@@ -47,6 +47,6 @@ type AddressFormData = {
     street: string
 }
 
-export type BatchEmail = { to: string; subject: string; react: ReactNode };
+export type BatchEmail = { to: string; subject: string; react: ReactNode; headers?: Record<string, string> };
 
 export type Country = { value: string; label: string };

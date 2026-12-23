@@ -1,5 +1,6 @@
 import 'server-only';
 
+import { eq, sql } from 'drizzle-orm';
 import { databaseClient } from './db';
 import { newsletterTable } from './schema/newsletter';
 
@@ -17,6 +18,13 @@ export async function subscribeNewsletter(email: string): Promise<void> {
         console.log(error);
         throw new Error(`Could not subscribe`);
     }
+}
+
+/**
+ * Removes the email address from the list. Case is ignored, since older rows were saved as they were typed.
+ */
+export async function unsubscribeNewsletter(email: string): Promise<void> {
+    await databaseClient.delete(newsletterTable).where(eq(sql`lower(${newsletterTable.email})`, email.toLowerCase()));
 }
 
 /**

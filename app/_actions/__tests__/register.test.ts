@@ -2,14 +2,20 @@
 import { register } from '../register';
 import { auth } from '../../auth';
 import { createAddressAndProfile } from '../../_db/users-db';
-import { getClientIp, isRateLimited } from '../../_utils/rate-limit';
 
 jest.mock('server-only', () => ({}));
 jest.mock('next/headers', () => ({ headers: jest.fn(async () => new Headers()) }));
 jest.mock('../../auth', () => ({ auth: { api: { signUpEmail: jest.fn() } } }));
 jest.mock('../../_db/users-db', () => ({ createAddressAndProfile: jest.fn() }));
-jest.mock('../../_utils/rate-limit', () => ({ getClientIp: jest.fn(), isRateLimited: jest.fn() }));
+jest.mock('../../_db/auth-attempts-db', () => ({}));      // auth-limits.ts imports it through rate-limit.ts
+jest.mock('better-auth/api', () => ({
+    APIError: class APIError extends Error {
+        body?: { code?: string };
+        constructor(status: string, body?: { code?: string }) { super(status); this.body = body; }
+    },
+}));
 
+const { APIError } = jest.requireMock('better-auth/api');
 const signUpEmail = auth.api.signUpEmail as unknown as jest.Mock;
 const state = { message: '', success: false };
 
@@ -27,8 +33,6 @@ function form(overrides: Record<string, string> = {}): FormData {
 beforeEach(() => {
     jest.clearAllMocks();
     jest.spyOn(console, 'log').mockImplementation(() => {});
-    (getClientIp as unknown as jest.Mock).mockResolvedValue('1.2.3.4');
-    (isRateLimited as unknown as jest.Mock).mockResolvedValue(false);
     signUpEmail.mockResolvedValue({ user: { id: 'user-1' } });
     (createAddressAndProfile as unknown as jest.Mock).mockResolvedValue(undefined);
 });
@@ -44,7 +48,6 @@ describe('register validation', () => {
     ])('rejects %s', async (_label, overrides, message) => {
         expect(await register(state, form(overrides))).toEqual({ message, success: false });
         expect(signUpEmail).not.toHaveBeenCalled();
-        expect(isRateLimited).not.toHaveBeenCalled();       // a mistyped form does not use up an attempt
     });
 
     it('does not crash when fields are missing', async () => {
@@ -74,24 +77,11 @@ describe('register', () => {
         }
     });
 
-    it('allows five registrations per IP per hour', async () => {
-        await register(state, form());
-
-        expect(isRateLimited).toHaveBeenCalledWith('register', [{ key: 'ip:1.2.3.4', max: 5, windowMs: 60 * 60 * 1000 }]);
-    });
-
-    it('stops when rate limited', async () => {
-        (isRateLimited as unknown as jest.Mock).mockResolvedValue(true);
+    it('tells the user when rate limited', async () => {
+        signUpEmail.mockRejectedValue(new APIError('TOO_MANY_REQUESTS', { code: 'TOO_MANY_ATTEMPTS' }));
 
         expect(await register(state, form())).toEqual({ message: 'Too many attempts. Please try again later.', success: false });
-        expect(signUpEmail).not.toHaveBeenCalled();
-    });
-
-    it('skips the IP limit when the IP is unknown', async () => {
-        (getClientIp as unknown as jest.Mock).mockResolvedValue(null);
-
-        expect((await register(state, form())).success).toBe(true);
-        expect(isRateLimited).not.toHaveBeenCalled();
+        expect(createAddressAndProfile).not.toHaveBeenCalled();
     });
 
     it('reports a failed sign-up', async () => {

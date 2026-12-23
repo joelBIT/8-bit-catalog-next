@@ -5,6 +5,7 @@ import { getAllNewsletterSubscribers } from "@/app/_db/newsletter-db";
 import { getNewsById } from "@/app/_db/news-db";
 import { isAuthenticatedAdmin } from "@/app/_auth/server-functions";
 import { sendEmailBatch } from "@/app/_utils/email";
+import { newsletterUrl } from "@/app/_utils/newsletter-token";
 
 // The browser only says which news to send. The heading and text come from the database, so the request cannot
 // make the server send arbitrary text to all subscribers.
@@ -45,11 +46,19 @@ export async function POST(request: Request): Promise<NextResponse> {
         const subscribers = await getAllNewsletterSubscribers();
         const emails = subscribers
             .filter(address => z.email().safeParse(address).success)
-            .map(address => ({
-                to: address,
-                subject: content.data.heading,
-                react: NewsletterEmail(content.data.text)
-            }));
+            .map(address => {
+                // Mail programs post to this URL from their own unsubscribe button (RFC 8058)
+                const oneClickUrl = newsletterUrl('/api/newsletter/unsubscribe', 'unsubscribe', address);
+                return {
+                    to: address,
+                    subject: content.data.heading,
+                    react: NewsletterEmail(content.data.text, newsletterUrl('/newsletter/unsubscribe', 'unsubscribe', address)),
+                    headers: {
+                        'List-Unsubscribe': `<${oneClickUrl}>`,
+                        'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+                    }
+                };
+            });
 
         if (emails.length === 0) {
             return NextResponse.json({ message: 'There are no subscribers', sent: 0, failed: 0 }, { status: 200 });
