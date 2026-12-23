@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactElement, useActionState, useState } from "react";
+import { FormEvent, ReactElement, startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { SelectCountry, StateMessage } from "../common";
 import PhoneInput from "react-phone-input-2";
@@ -49,9 +49,20 @@ export function RegisterForm(): ReactElement {
         }
     }
 
+    /**
+     * React resets a form after running its `action`, which makes the country list jump to its first option while the state
+     * still holds the old value. Starting the action here skips that reset. `action` stays on the form so that a submit made
+     * before the page is interactive is still sent to the server action (and the password never ends up in the URL).
+     */
+    function handleSubmit(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+        const formData = new FormData(event.currentTarget);
+        startTransition(() => formAction(formData));
+    }
+
     return (
         <section id="registerCard">
-            <form id="registerForm" action={formAction}>                        
+            <form id="registerForm" action={formAction} onSubmit={handleSubmit}>                        
                 <section className="input">
                     <input 
                         id="email"
