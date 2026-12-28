@@ -32,6 +32,11 @@ export function DashboardDropdown({show, isAdmin, closeMenu}: {show: boolean, is
                     <span className={pathname === URL_FILTERS_PAGE ? "active material-symbols-outlined" : "material-symbols-outlined"}> manage_search </span> 
                     <h2 className={pathname === URL_FILTERS_PAGE ? `active dashboard-link__text` : `dashboard-link__text`}>Filters</h2>
                 </Link>
+
+                <Link href={URL_MEMBERS_PAGE} className="dashboard-list__item" onClick={() => closeMenu()}>
+                    <span className={pathname === URL_MEMBERS_PAGE ? "active material-symbols-outlined" : "material-symbols-outlined"}> group </span> 
+                    <h2 className={pathname === URL_MEMBERS_PAGE ? `active dashboard-link__text` : `dashboard-link__text`}>Members</h2>
+                </Link>
             </>
     }
 
@@ -45,10 +50,6 @@ export function DashboardDropdown({show, isAdmin, closeMenu}: {show: boolean, is
                         <h2 className={pathname === URL_DASHBOARD_PAGE ? `active dashboard-link__text` : `dashboard-link__text`}>Profile</h2>
                     </Link>
 
-                    <Link href={URL_MEMBERS_PAGE} className="dashboard-list__item" onClick={() => closeMenu()}>
-                        <span className={pathname === URL_MEMBERS_PAGE ? "active material-symbols-outlined" : "material-symbols-outlined"}> group </span> 
-                        <h2 className={pathname === URL_MEMBERS_PAGE ? `active dashboard-link__text` : `dashboard-link__text`}>Members</h2>
-                    </Link>
 
                     <Link href={URL_SETTINGS_PAGE} className="dashboard-list__item" onClick={() => closeMenu()}>
                         <span className={pathname === URL_SETTINGS_PAGE ? "active material-symbols-outlined" : "material-symbols-outlined"}> settings </span> 
