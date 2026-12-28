@@ -15,7 +15,7 @@ import * as addressesSchema from "./_db/schema/addresses";
 import { ROLE_ADMIN, ROLE_USER } from "./_utils/utils";
 import { ensureProfileAndAddress } from "./_db/users-db";
 import { sendEmail } from "./_utils/email";
-import { enforceAuthLimits } from "./_utils/auth-limits";
+import { enforceAuthLimits, forgetSuccessfulLogin } from "./_utils/auth-limits";
 
 export const auth = betterAuth({
     baseURL: process.env.BETTER_AUTH_URL,
@@ -35,6 +35,11 @@ export const auth = betterAuth({
         // Runs for the public routes (/api/auth/...) and for auth.api calls from server actions, so neither can skip the limits
         before: createAuthMiddleware(async (ctx) => {
             await enforceAuthLimits(ctx.path, ctx.body);
+        }),
+        after: createAuthMiddleware(async (ctx) => {
+            if (ctx.path === '/sign-in/email' && ctx.context.newSession) {     // there is a session only if it succeeded
+                await forgetSuccessfulLogin(ctx.body);
+            }
         })
     },
     databaseHooks: {
