@@ -72,7 +72,7 @@ export function UserModal({ userId, email, close }: { userId: string, email: str
     }
 
     return (
-        <dialog id="userModal" ref={dialogRef}>
+        <dialog id="userModal" ref={dialogRef} onClose={close}>
             <span onClick={close} className="closeButton" />
 
             <section id="user-information">

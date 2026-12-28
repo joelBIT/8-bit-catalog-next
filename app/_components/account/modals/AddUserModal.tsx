@@ -33,13 +33,13 @@ export function AddUserModal({ close }: { close: () => void }): ReactElement {
         }
     }, [state]);
     
+    // Only closes the dialog. Its close event then tells the parent, the same way as when it is closed with Escape.
     function closeModal(): void {
         modalRef.current?.close();
-        close();
     }
 
     return (
-        <dialog id="addUserModal" ref={modalRef} className="modal-dialog">
+        <dialog id="addUserModal" ref={modalRef} className="modal-dialog" onClose={close}>
             <form action={formAction} className="modal-content">
                 <h1 className="modal__text"> Add member </h1>
 

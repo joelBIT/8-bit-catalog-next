@@ -15,10 +15,9 @@ export function EditFilterModal({ filterValue, confirm, close }: { filterValue: 
         }
     }, [])
     
+    // Only closes the dialog. Its close event then tells the parent, the same way as when it is closed with Escape.
     function closeModal(): void {
         modalRef.current?.close();
-        setShowMessage(false);
-        close(true);
     }
 
     function confirmAdd(): void {
@@ -32,7 +31,7 @@ export function EditFilterModal({ filterValue, confirm, close }: { filterValue: 
     }
     
     return (
-        <dialog id="editFilterModal" ref={modalRef} className="modal-dialog">
+        <dialog id="editFilterModal" ref={modalRef} className="modal-dialog" onClose={() => close(true)}>
             <form method="dialog" className="modal-content">
                 <h1 className="modal__text"> Update filter value </h1>
                 
