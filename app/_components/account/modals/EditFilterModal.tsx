@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactElement, useEffect, useRef, useState } from "react";
+import { FormEvent, ReactElement, useEffect, useRef, useState } from "react";
 
 import "./EditFilterModal.css";
 
@@ -20,7 +20,9 @@ export function EditFilterModal({ filterValue, confirm, close }: { filterValue: 
         modalRef.current?.close();
     }
 
-    function confirmAdd(): void {
+    /** Runs for both the Update button and Enter in the text field. */
+    function confirmAdd(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
         if (value.length > 2) {
             setShowMessage(false);
             confirm(value);
@@ -32,7 +34,7 @@ export function EditFilterModal({ filterValue, confirm, close }: { filterValue: 
     
     return (
         <dialog id="editFilterModal" ref={modalRef} className="modal-dialog" onClose={() => close(true)}>
-            <form method="dialog" className="modal-content">
+            <form onSubmit={confirmAdd} noValidate className="modal-content">
                 <h1 className="modal__text"> Update filter value </h1>
                 
                 { 
@@ -53,7 +55,7 @@ export function EditFilterModal({ filterValue, confirm, close }: { filterValue: 
                 />
                 
                 <span onClick={closeModal} className="closeButton" />
-                <button type="reset" onClick={confirmAdd} className="authButton"> Update </button>
+                <button type="submit" className="authButton"> Update </button>
             </form>
         </dialog>
     );
