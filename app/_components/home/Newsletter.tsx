@@ -1,21 +1,15 @@
 'use client';
 
-import { ReactElement, useActionState, useEffect, useState } from "react";
+import { ReactElement, useActionState } from "react";
 import { createNewsletterSubscription } from "@/app/_actions/newsletter";
+import { useFlashMessage } from "@/app/_hooks";
 
 import "./Newsletter.css";
 
 export function Newsletter(): ReactElement {
-    const [showMessage, setShowMessage] = useState<boolean>(false);
     const [state, formAction] = useActionState(createNewsletterSubscription, { message: '', success: false });
+    const showMessage = useFlashMessage(state);         // visible for a fixed time, restarted by every new result
 
-    useEffect(() => {
-        if (state?.message && !showMessage) {       // Show message for a fixed amount of time
-            setShowMessage(true);
-        }
-        setTimeout(() => setShowMessage(false), 5000);
-    }, [state]);
-        
     return (
         <section id="newsletter">
             <h2 className="newsletter-heading"> Newsletter </h2>
