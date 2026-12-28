@@ -6,6 +6,17 @@ import { getTimelineEventsRequest } from "@/app/_client/client";
 
 import "./page.css";
 
+// How far down the page each year reaches: a year is active while the scroll position is below its end
+const YEAR_ENDS = [[150, 1983], [400, 1985], [680, 1986], [920, 1987], [1200, 1990], [1450, 1995], [1700, 1997]] as const;
+const LAST_YEAR = 2025;
+
+// The events that show that the user is scrolling on their own again
+const USER_INPUT_EVENTS = ["wheel", "touchstart", "mousedown", "keydown"] as const;
+
+function yearAt(scrollY: number): number {
+    return YEAR_ENDS.find(([end]) => scrollY < end)?.[1] ?? LAST_YEAR;
+}
+
 /**
  * Show some significant events in the history of the NES. Click on a specific year in the timeline to scroll to that year.
  */
@@ -13,18 +24,22 @@ export default function TimelinePage(): ReactElement {
     const [year, setYear] = useState<number>(1983);
     const [timeline, setTimeline] = useState<TimelineEvent[]>([]);
     const modalRef = useRef<HTMLDialogElement>(null);
-    let position = 0;
+    // True from a click on a year until the user scrolls, so that the smooth scroll does not change the clicked year.
+    // A ref keeps its value between renders, and the listeners added on the first render see changes to it.
+    const followingClickRef = useRef<boolean>(false);
     const yearPositions = {"1983": 0, "1985": 252, "1986": 452, "1987": 682, "1990": 982, "1995": 1302, "1997": 1542, "2025": 1782} as {[key: string]: number};
 
     useEffect(() => {
         window.addEventListener("scroll", scroll, false);
         window.addEventListener("resize", closeModal, false);
+        USER_INPUT_EVENTS.forEach(type => window.addEventListener(type, stopFollowingClick));
 
         getTimeline();
 
         return () => {
             window.removeEventListener("scroll", scroll, false);
             window.removeEventListener("resize", closeModal, false);
+            USER_INPUT_EVENTS.forEach(type => window.removeEventListener(type, stopFollowingClick));
         };
     }, []);
 
@@ -43,25 +58,13 @@ export default function TimelinePage(): ReactElement {
             modalRef.current?.close();      // Close modal if the modal is open when the user scrolls
         }
 
-        if (position < 150) {
-            setYear(1983);
-        } else if (150 < position && position < 400) {
-            setYear(1985);
-        } else if (400 < position && position < 680) {
-            setYear(1986);
-        } else if (680 < position && position < 920) {
-            setYear(1987);
-        } else if (920 < position && position < 1200) {
-            setYear(1990);
-        } else if (1200 < position && position < 1450) {
-            setYear(1995);
-        } else if (1440 < position && position < 1700) {
-            setYear(1997);
-        } else if (position > 1700) {
-            setYear(2025);
+        if (!followingClickRef.current) {
+            setYear(yearAt(window.scrollY));
         }
-        
-        position = window.scrollY;
+    }
+
+    function stopFollowingClick(): void {
+        followingClickRef.current = false;
     }
 
     /**
@@ -75,7 +78,7 @@ export default function TimelinePage(): ReactElement {
 
     function updateYear(year: number): void {
         setYear(year);
-        position = yearPositions[year];
+        followingClickRef.current = true;
         window.scrollTo({
             top: yearPositions[year],
             behavior: 'smooth'
