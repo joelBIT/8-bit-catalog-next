@@ -5,6 +5,7 @@ import { updateProfile } from "@/app/_actions/profile";
 import PhoneInput from "react-phone-input-2";
 import { Profile } from "@/app/_db/schema/profiles";
 import { toDateInputValue } from "@/app/_utils/utils";
+import { MAX_LENGTH } from "@/app/_utils/profile-rules";
 import { FlashMessage } from "../../common";
 
 import 'react-phone-input-2/lib/style.css';
@@ -26,6 +27,7 @@ export function EditProfileForm({ profile }: { profile: Profile }): ReactElement
                     id="first_name"
                     name="first_name"
                     type="text"
+                    maxLength={MAX_LENGTH.firstName}
                     className="input-field"
                     autoComplete="none"
                     defaultValue={state.firstName ?? ''} 
@@ -41,6 +43,7 @@ export function EditProfileForm({ profile }: { profile: Profile }): ReactElement
                     id="last_name"
                     name="last_name"
                     type="text"
+                    maxLength={MAX_LENGTH.lastName}
                     className="input-field"
                     autoComplete="none"
                     defaultValue={state.lastName ?? ''} 
@@ -55,6 +58,7 @@ export function EditProfileForm({ profile }: { profile: Profile }): ReactElement
                 <textarea 
                     id="bio"
                     name="bio" 
+                    maxLength={MAX_LENGTH.bio}
                     className="input-field edit-profile__bio"
                     defaultValue={state.bio ?? ''} 
                     placeholder="About me" 
@@ -85,7 +89,7 @@ export function EditProfileForm({ profile }: { profile: Profile }): ReactElement
                     country="se"
                     value={phone}
                     onChange={setPhone}
-                    inputProps={{ id: 'phone', name: 'phone', autoComplete: 'tel' }}
+                    inputProps={{ id: 'phone', name: 'phone', autoComplete: 'tel', maxLength: MAX_LENGTH.phone }}
                 />
             </section>
             

@@ -5,6 +5,7 @@ import { APIError } from "better-auth/api";
 import { ActionState } from "../_types/types";
 import { auth } from "../auth";
 import { createAddressAndProfile } from "../_db/users-db";
+import { isFutureDate, MAX_LENGTH } from "../_utils/profile-rules";
 import { TOO_MANY_ATTEMPTS } from "../_utils/auth-limits";
 
 export async function register(_prevState: ActionState, formData: FormData): Promise<ActionState> {
@@ -27,7 +28,7 @@ export async function register(_prevState: ActionState, formData: FormData): Pro
     let birthDate: Date | null = null;
     if (birthDateValue) {
         birthDate = new Date(birthDateValue);
-        if (Number.isNaN(birthDate.getTime()) || birthDate.getTime() > Date.now()) {
+        if (Number.isNaN(birthDate.getTime()) || isFutureDate(birthDate)) {
             return { message: 'Enter a valid birth date', success: false };
         }
     }
@@ -46,6 +47,18 @@ export async function register(_prevState: ActionState, formData: FormData): Pro
 
     if (!name || name.length < 1) {
         return { message: 'Must supply a name', success: false };
+    }
+
+    const limited = [
+        ['Name', name, MAX_LENGTH.name],
+        ['Phone number', phone, MAX_LENGTH.phone],
+        ['Street', street, MAX_LENGTH.street],
+        ['City', city, MAX_LENGTH.city],
+        ['Country', country, MAX_LENGTH.country]
+    ] as const;
+    const tooLong = limited.find(([, value, max]) => value.length > max);
+    if (tooLong) {
+        return { message: `${tooLong[0]} is too long (max ${tooLong[2]} characters)`, success: false };
     }
 
     try {

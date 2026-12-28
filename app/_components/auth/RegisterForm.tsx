@@ -3,6 +3,7 @@
 import { FormEvent, ReactElement, startTransition, useActionState, useState } from "react";
 import Link from "next/link";
 import { SelectCountry, StateMessage } from "../common";
+import { MAX_LENGTH } from "@/app/_utils/profile-rules";
 import PhoneInput from "react-phone-input-2";
 import { URL_LOGIN_PAGE } from "@/app/_utils/utils";
 import { register } from "@/app/_actions/register";
@@ -170,7 +171,7 @@ export function RegisterForm(): ReactElement {
                             value={name}
                             onChange={e => setName(e.target.value)} 
                             type="text"
-                            maxLength={100}
+                            maxLength={MAX_LENGTH.name}
                             className="input-field"
                             required
                             autoComplete="none" 
@@ -188,6 +189,7 @@ export function RegisterForm(): ReactElement {
                             id="street"
                             name="street" 
                             type="text"
+                            maxLength={MAX_LENGTH.street}
                             value={street}
                             onChange={e => dropdown(e.target.value)}
                             className="input-field"
@@ -205,6 +207,7 @@ export function RegisterForm(): ReactElement {
                                 id="city"
                                 name="city" 
                                 type="text"
+                                maxLength={MAX_LENGTH.city}
                                 value={city}
                                 onChange={e => setCity(e.target.value)}
                                 className="input-field"
@@ -221,7 +224,7 @@ export function RegisterForm(): ReactElement {
                                 country="se"
                                 value={phone}
                                 onChange={setPhone}
-                                inputProps={{ id: 'phone', name: 'phone', autoComplete: 'off' }}
+                                inputProps={{ id: 'phone', name: 'phone', autoComplete: 'off', maxLength: MAX_LENGTH.phone }}
                             />
                         </section>
                     </section>

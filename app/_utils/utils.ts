@@ -145,7 +145,7 @@ export function convertDateToString(date: Date | string): string {
  * Returns an empty string when there is no date.
  */
 export function toDateInputValue(date: Date | null | undefined): string {
-    return date ? date.toISOString().slice(0, 10) : '';
+    return date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : '';
 }
 
 /**
