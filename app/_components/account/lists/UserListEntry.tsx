@@ -3,7 +3,7 @@
 import { ReactElement, useState } from "react";
 import Image from "next/image";
 import type { Member } from "@/app/_types/member";
-import { DEFAULT_PROFILE_IMAGE, getMonthText, profileImageUrl } from "@/app/_utils/utils";
+import { convertDateToString, DEFAULT_PROFILE_IMAGE, profileImageUrl } from "@/app/_utils/utils";
 
 import "./UserListEntry.css";
 
@@ -14,10 +14,6 @@ import "./UserListEntry.css";
 export function UserListEntry({ user, onSelect } : { user: Member, onSelect: (user: Member) => void }): ReactElement {
     const [showModal, setShowModal] = useState<boolean>(false);
     const imageUrl = profileImageUrl(user.id, user.profileImage || DEFAULT_PROFILE_IMAGE);      // default image if the user has no profile
-
-    function convertDate(date: Date): string {
-        return `${getMonthText(date.getMonth())} ${date.getUTCDate()}, ${date.getFullYear()}`;
-    }
 
     return (
         <li className="userListEntry" key={user.id}>
@@ -72,7 +68,7 @@ export function UserListEntry({ user, onSelect } : { user: Member, onSelect: (us
 
                         <section className="details-section">
                             <h2 className="details__heading"> Enrolled: </h2>
-                            <h2 className="details__text"> {convertDate(new Date(user.createdAt))} </h2>
+                            <h2 className="details__text"> {convertDateToString(user.createdAt)} </h2>
                         </section>
                     </article>
                 </section>
