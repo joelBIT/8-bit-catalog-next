@@ -37,9 +37,13 @@ export async function signOut(onSuccess: () => void): Promise<void> {
  * login page, with the problem in the `error` query parameter.
  */
 export async function signInWithGoogle(): Promise<void> {
-    await authClient.signIn.social({
+    const { error } = await authClient.signIn.social({
         provider: "google",
         callbackURL: URL_DASHBOARD_PAGE,
         errorCallbackURL: URL_LOGIN_PAGE
     });
+
+    if (error) {        // the browser never left for Google, e.g. too many requests or no connection
+        window.location.assign(`${URL_LOGIN_PAGE}?error=request_failed`);
+    }
 }

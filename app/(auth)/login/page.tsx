@@ -1,9 +1,10 @@
 'use client';
 
-import { ReactElement } from "react";
+import { ReactElement, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { LoginForm } from "@/app/_components/auth/LoginForm";
+import { SignInError } from "@/app/_components/auth/SignInError";
 import { URL_HOME } from "@/app/_utils/utils";
 import { signInWithGoogle } from "@/app/_auth/client-functions";
 
@@ -29,6 +30,11 @@ export default function LoginPage(): ReactElement {
                         <Image src="/auth/google.png" alt="Google logo" width={40} height={40} className="provider-image" />
                         <h2 className="provider-text">Sign in with Google</h2>
                     </article>
+
+                    {/* useSearchParams needs a Suspense boundary */}
+                    <Suspense fallback={null}>
+                        <SignInError />
+                    </Suspense>
 
                     <p className="alternatives-text"> OR </p>
 

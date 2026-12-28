@@ -12,13 +12,17 @@ import * as accountSchema from "./_db/schema/auth/accounts";
 import * as userSchema from "./_db/schema/auth/users";
 import * as profileSchema from "./_db/schema/profiles";
 import * as addressesSchema from "./_db/schema/addresses";
-import { ROLE_ADMIN, ROLE_USER } from "./_utils/utils";
+import { ROLE_ADMIN, ROLE_USER, URL_LOGIN_PAGE } from "./_utils/utils";
 import { ensureProfileAndAddress } from "./_db/users-db";
 import { sendEmail } from "./_utils/email";
 import { enforceAuthLimits, forgetSuccessfulLogin } from "./_utils/auth-limits";
 
 export const auth = betterAuth({
     baseURL: process.env.BETTER_AUTH_URL,
+    // Errors that have no errorCallbackURL to go to, e.g. an expired Google sign-in, would otherwise show Better Auth's own page
+    onAPIError: {
+        errorURL: URL_LOGIN_PAGE
+    },
     database: drizzleAdapter(databaseClient, {
         provider: "pg",
         schema: {
