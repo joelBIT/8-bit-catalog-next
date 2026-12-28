@@ -53,12 +53,11 @@ export async function updateProfileImage(_prevState: ActionState & {image: strin
     const user = await requireUser();
     try {
         const profileImage = formData.get('profileImage');
-        if (isChosenFile(profileImage)) {                                    // Profile image has been changed
-            const storedName = await updateProfileImageById(user.id, profileImage);    // Upload new profile image
-            return { message: 'The profile image was successfully updated', success: true, image: storedName };
-        } else {
-            return { message: 'The profile image was successfully updated', success: true, image: _prevState.image };
+        if (!isChosenFile(profileImage)) {
+            return { message: 'Choose an image first', success: false, image: _prevState.image };
         }
+        const storedName = await updateProfileImageById(user.id, profileImage);    // Upload new profile image
+        return { message: 'The profile image was successfully updated', success: true, image: storedName };
     } catch (error) {
         console.log(error);
         if (error instanceof InvalidFileError) {

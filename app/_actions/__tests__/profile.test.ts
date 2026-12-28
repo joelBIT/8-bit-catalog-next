@@ -1,6 +1,6 @@
 /** @jest-environment node */
-import { updateProfile } from '../profile';
-import { updateProfileByUserId } from '../../_db/profiles-db';
+import { updateProfile, updateProfileImage } from '../profile';
+import { updateProfileByUserId, updateProfileImageById } from '../../_db/profiles-db';
 
 jest.mock('server-only', () => ({}));
 jest.mock('../../_auth/server-functions', () => ({ requireUser: jest.fn(async () => ({ id: 'user-1' })) }));
@@ -19,6 +19,15 @@ function form(values: Record<string, string> = {}): FormData {
 
 beforeEach(() => jest.clearAllMocks());
 afterEach(() => jest.useRealTimers());
+
+describe('updateProfileImage', () => {
+    it('does not report success when no file was chosen', async () => {
+        const result = await updateProfileImage({ ...state, image: 'old.png' }, new FormData());
+
+        expect(result).toEqual({ message: 'Choose an image first', success: false, image: 'old.png' });
+        expect(updateProfileImageById).not.toHaveBeenCalled();
+    });
+});
 
 describe('updateProfile', () => {
     it('saves trimmed values for the signed in user', async () => {
