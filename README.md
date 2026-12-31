@@ -29,6 +29,9 @@ The 8-bit Catalog is a searchable library of games released for the Nintendo Ent
 
 <img width="1823" height="958" alt="catalog" src="https://github.com/user-attachments/assets/207dd3fb-ca4b-4f20-b70f-a22a3208421a" />
 
+<br>
+
+<img width="360" height="820" alt="catalog5" src="https://github.com/user-attachments/assets/5a9a33b1-02f0-4a59-8cfa-5160cfe887bb" />
 
 
 
