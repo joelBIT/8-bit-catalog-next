@@ -104,7 +104,7 @@
                 list-style-type: none;
                 max-width: 300px;
                 width: 100%;
-                padding-bottom: 7rem;
+                padding-bottom: 4rem;
 
                 & .list-item {
                     display: flex;
@@ -163,6 +163,11 @@
                     color: var(--color-link-active);
                 }
             }
+        }
+
+        & .button__link {
+            justify-content: center;
+            margin-bottom: 9rem;
         }
     }
 

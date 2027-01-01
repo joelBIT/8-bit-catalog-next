@@ -10,7 +10,7 @@ The 8-bit Catalog is a searchable library of games released for the Nintendo Ent
 - **Game search** by title, category, publisher and developer, with sorting and grid or list view.
 - **Game pages** with cover, release date, number of players and description. Playable games link to an external emulator.
 - **Collection** of favourite games. Guests' picks are kept in the browser and moved to the account at login.
-- **News, articles, timeline, FAQ, resources** and information about the NES architecture.
+- **News** (latest on the landing page, all on `/news`), **articles, timeline, FAQ, resources** and information about the NES architecture.
 - **Newsletter** subscription with email confirmation and one-click unsubscribe.
 - **Contact form**, protected by a rate limit and a honeypot field.
 

@@ -83,6 +83,8 @@ export default async function NewsPage({params}: {params: Promise<{ id: string }
                             )
                         }
                     </ul>
+
+                    <Link href={URL_NEWS_PAGE} className="button__link"> All news </Link>
                 </section>
             </section>
 

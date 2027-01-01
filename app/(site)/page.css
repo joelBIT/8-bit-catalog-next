@@ -111,6 +111,10 @@
             }
         }
 
+        & .all-news__link {
+            align-self: center;
+        }
+
         & #newsCards {
             display: flex;
             align-self: center;

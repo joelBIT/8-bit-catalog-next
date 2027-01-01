@@ -18,7 +18,7 @@ export async function getAllNews(): Promise<News[]> {
 /**
  * Retrieve the most recently published news, at most `limit` of them.
  */
-export async function getTopNews(limit: number = 4): Promise<News[]> {
+export async function getTopNews(limit: number = 3): Promise<News[]> {
     return await databaseClient.select().from(newsTable).limit(limit).orderBy(desc(newsTable.published));
 }
 

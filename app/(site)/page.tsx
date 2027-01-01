@@ -1,7 +1,9 @@
 import { Suspense, type ReactElement } from "react";
+import Link from "next/link";
 import { Logo, Newsletter, SuggestionList, NewsCard } from "@/app/_components/home";
 import { getAllTitles } from "../_db/games-db";
 import { getTopNews } from "../_db/news-db";
+import { URL_NEWS_PAGE } from "../_utils/utils";
 
 import "./page.css";
 
@@ -44,6 +46,8 @@ export default async function Home(): Promise<ReactElement> {
                         <RecentNews />
                     </Suspense>
                 </section>
+
+                <Link href={URL_NEWS_PAGE} className="button__link all-news__link"> All news </Link>
             </section>
 
             <Newsletter />
