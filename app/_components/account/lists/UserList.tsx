@@ -1,6 +1,6 @@
 'use client';
 
-import {ReactElement, useEffect, useState} from "react";
+import {ReactElement, useRef, useState} from "react";
 import {useSearchParams} from "next/navigation";
 import type { Member } from "@/app/_types/member";
 import { UserModal } from "../modals";
@@ -8,38 +8,41 @@ import { UserListEntry } from "./UserListEntry";
 
 import "./UserList.css";
 
+/**
+ * The list of members. The open modal has one history entry of its own (?show=true), so the back button closes it,
+ * and closing it in any other way removes that entry again.
+ */
 export function UserList({ users }: { users: Member[] }): ReactElement {
     const searchParams = useSearchParams();
-    const params = new URLSearchParams(searchParams);
-    const showModal = !!params.get('show');
-    const [openModal, setOpenModal] = useState<boolean>(showModal);
-    const [selectedUser, setSelectedUser] = useState<Member>({} as Member);
-
-    useEffect(() => {
-        setOpenModal(showModal);        // Close modal if navigating back from modal to page
-    })
+    const [selectedUser, setSelectedUser] = useState<Member | null>(null);
+    const addedEntry = useRef<boolean>(false);         // false if ?show was already there, e.g. after a reload
+    const openUser = searchParams.get('show') ? selectedUser : null;
 
     function openUserModal(user: Member): void {
-        closeUserModal();       // Handles when back button on mobile phone is used, makes sure the url is really updated before opening modal
-
-        setTimeout(() => {
+        const params = new URLSearchParams(window.location.search);
+        addedEntry.current = !params.has('show');
+        if (addedEntry.current) {
             params.set('show', "true");
             window.history.pushState(null, '', `?${params.toString()}`);
-            setSelectedUser(user);
-            setOpenModal(true);
-        }, 300);
+        }
+        setSelectedUser(user);
     }
 
     function closeUserModal(): void {
-        params.delete('show');
-        window.history.pushState(null, '', `?${params.toString()}`);
-        setSelectedUser({} as Member);
-        setOpenModal(false);
+        setSelectedUser(null);              // removes the modal at once, so it cannot be closed twice
+
+        if (addedEntry.current) {
+            window.history.back();
+        } else {
+            const params = new URLSearchParams(window.location.search);
+            params.delete('show');
+            window.history.replaceState(null, '', params.size > 0 ? `?${params.toString()}` : window.location.pathname);
+        }
     }
 
     return (
         <ul id="userList">
-            { openModal && Object.keys(selectedUser).length > 0 ? <UserModal userId={selectedUser.id} email={selectedUser.email} close={() => closeUserModal()} /> : <></> }
+            { openUser && <UserModal userId={openUser.id} email={openUser.email} close={closeUserModal} /> }
 
             { users.map(user => <UserListEntry user={user} key={user.id} onSelect={openUserModal} />) }
         </ul>
