@@ -25,13 +25,15 @@ export function AddUserModal({ close }: { close: () => void }): ReactElement {
     }, [])
 
     // The fields are controlled so what the admin typed is kept when adding the member fails. They are emptied when it worked.
-    useEffect(() => {
+    const [handledState, setHandledState] = useState(state);
+    if (state !== handledState) {           // a new result from the action. React renders again with the fields below
+        setHandledState(state);
         if (state.success) {
             setName('');
             setEmail('');
             setPassword('');
         }
-    }, [state]);
+    }
     
     // Only closes the dialog. Its close event then tells the parent, the same way as when it is closed with Escape.
     function closeModal(): void {

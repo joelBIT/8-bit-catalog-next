@@ -25,7 +25,7 @@ export default function RegisterPage(): ReactElement {
                 </section>
 
                 <section id="registerPage-alternatives">
-                    <article className="provider-login" onClick={signInWithGoogle}>
+                    <article className="provider-login" onClick={() => void signInWithGoogle()}>
                         <Image src="/auth/google.png" alt="Google logo" width={40} height={40} className="provider-image" />
                         <h2 className="provider-text">Sign up with Google</h2>
                     </article>

@@ -30,11 +30,33 @@ export default function TimelinePage(): ReactElement {
     const yearPositions = {"1983": 0, "1985": 252, "1986": 452, "1987": 682, "1990": 982, "1995": 1302, "1997": 1542, "2025": 1782} as {[key: string]: number};
 
     useEffect(() => {
+        // Updates the active year when the user scrolls along the Y-axis
+        function scroll(): void {
+            if (modalRef.current?.open) {
+                modalRef.current?.close();      // Close modal if the modal is open when the user scrolls
+            }
+
+            if (!followingClickRef.current) {
+                setYear(yearAt(window.scrollY));
+            }
+        }
+
+        function stopFollowingClick(): void {
+            followingClickRef.current = false;
+        }
+
+        // Close modal if it is still open when the viewport is wider than 520px
+        function closeModal(): void {
+            if (window.innerWidth >= 520) {
+                modalRef.current?.close();
+            }
+        }
+
         window.addEventListener("scroll", scroll, false);
         window.addEventListener("resize", closeModal, false);
         USER_INPUT_EVENTS.forEach(type => window.addEventListener(type, stopFollowingClick));
 
-        getTimeline();
+        void getTimelineEventsRequest().then(setTimeline);
 
         return () => {
             window.removeEventListener("scroll", scroll, false);
@@ -42,39 +64,6 @@ export default function TimelinePage(): ReactElement {
             USER_INPUT_EVENTS.forEach(type => window.removeEventListener(type, stopFollowingClick));
         };
     }, []);
-
-    /**
-     * Retrieve the timeline for the NES.
-     */
-    async function getTimeline(): Promise<void> {
-        setTimeline(await getTimelineEventsRequest());
-    }
-
-    /**
-     * Updates the active Year when the user scrolls along the Y-axis.
-     */
-    function scroll(): void {
-        if (modalRef.current?.open) {
-            modalRef.current?.close();      // Close modal if the modal is open when the user scrolls
-        }
-
-        if (!followingClickRef.current) {
-            setYear(yearAt(window.scrollY));
-        }
-    }
-
-    function stopFollowingClick(): void {
-        followingClickRef.current = false;
-    }
-
-    /**
-     * Close modal if it is still open when the viewport is wider than 520px.
-     */
-    function closeModal(): void {
-        if (window.innerWidth >= 520) {
-            modalRef.current?.close();
-        }
-    }
 
     function updateYear(year: number): void {
         setYear(year);

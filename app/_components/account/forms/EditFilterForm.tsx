@@ -15,22 +15,22 @@ import "./EditFilterForm.css";
  */
 export function EditFilterForm( { title, filterValues, filter } : { title: string, filterValues: string[], filter: Filter }): ReactElement {
     const [valuesList, setValuesList] = useState<string[]>(filterValues);
-    const [openModal, setOpenModal] = useState<boolean>(false);
+    const [editedValue, setEditedValue] = useState<string | null>(null);      // the value in the open modal, or null
     const selectRef = useRef<HTMLSelectElement>(null);
 
     function confirmUpdate(value: string): void {
         if (!valuesList.includes(value)) {      // Only add value if it does not already exists
             const values = [...valuesList, value].sort();
-            updateFilterValuesRequest(values, filter);
+            void updateFilterValuesRequest(values, filter);
             setValuesList(values);
         }
         
-        setOpenModal(false);
+        setEditedValue(null);
     }
     
     return (
         <section id="editFilterForm" className="selectSection">
-            <h2 className="selectSection__title"> {title} <span className="material-symbols-outlined" onClick={() => setOpenModal(true)}> edit </span> </h2>
+            <h2 className="selectSection__title"> {title} <span className="material-symbols-outlined" onClick={() => setEditedValue(selectRef.current?.value ?? '')}> edit </span> </h2>
             <div className="filter-wrapper">
                 <select name="values" className="selectSection__select" defaultValue={valuesList[0]} ref={selectRef}>
                     {valuesList.map(element => <option key={element} value={element}> {element} </option>)}
@@ -38,11 +38,11 @@ export function EditFilterForm( { title, filterValues, filter } : { title: strin
             </div>
 
             { 
-                openModal ? 
+                editedValue !== null ? 
                     <EditFilterModal 
-                        filterValue={selectRef.current?.value as string} 
+                        filterValue={editedValue} 
                         confirm={confirmUpdate} 
-                        close={() => setOpenModal(false)} 
+                        close={() => setEditedValue(null)} 
                     />
                 : <></>
             }

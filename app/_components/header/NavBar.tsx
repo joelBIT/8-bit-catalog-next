@@ -38,7 +38,12 @@ export function NavBar({ authenticated, isAdmin } : { authenticated: boolean, is
         }
     })
 
+    // Keep track of vertical scroll in order to increase/decrease header opacity
     useEffect(() => {
+        function trackVerticalScroll(): void {
+            setScrollPosition(window.scrollY);
+        }
+
         window.addEventListener("scroll", trackVerticalScroll, false);
 
         return () => {
@@ -62,13 +67,6 @@ export function NavBar({ authenticated, isAdmin } : { authenticated: boolean, is
         wideScreen.addEventListener("change", closeWhenWide);
         return () => wideScreen.removeEventListener("change", closeWhenWide);
     }, []);
-
-    /**
-     * Keep track of vertical scroll in order to increase/decrease header opacity.
-     */
-    function trackVerticalScroll(): void {
-        setScrollPosition(window.scrollY);
-    }
 
     /**
      * Log out and update header to only show navbar links that are available to unauthenticated users. The user is sent to the

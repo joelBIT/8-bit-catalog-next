@@ -8,7 +8,7 @@ import "./page.css";
 export const revalidate = 3600;
 
 export default async function ArchitecturePage(): Promise<ReactElement> {
-    let articles: Article[] = await getAllArticles();
+    const articles: Article[] = await getAllArticles();
     
     return (
         <main id="architecturePage">
@@ -28,7 +28,7 @@ export default async function ArchitecturePage(): Promise<ReactElement> {
                         modulation playback device, 2 KiB of RAM for use by the CPU and 2 KiB of RAM for use by the PPU.
                         <br /><br />
                         The NES has two general-purpose controller ports on the front of the console, as well as a (rarely used) 48-pin expansion port 
-                        underneath. The Famicom's standard controllers are hardwired to the front of the unit, and a special 15-pin expansion port 
+                        underneath. The Famicom&apos;s standard controllers are hardwired to the front of the unit, and a special 15-pin expansion port 
                         is commonly used for third-party controllers. The AV Famicom, however, features detachable controllers using the same 
                         ports as the NES. The NES and Famicom have a set of I/O ports used for controllers and other peripherals.
                     </p>

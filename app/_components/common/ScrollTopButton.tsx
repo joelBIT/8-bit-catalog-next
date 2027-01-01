@@ -10,29 +10,21 @@ import "./ScrollTopButton.css";
  */
 export function ScrollTopButton(): ReactElement {
     const [isVisible, setIsVisible] = useState<boolean>(false);
-    let position = 0;
 
     useEffect(() => {
+        let position = 0;                   // where the previous scroll event was
+
+        function scroll(): void {
+            setIsVisible(position > 1500 && window.scrollY >= 1500 && window.scrollY < position);
+            position = window.scrollY;
+        }
+
         window.addEventListener("scroll", scroll, false);
 
         return () => {
             window.removeEventListener("scroll", scroll, false);
         };
     }, []);
-
-    if (isVisible && window.scrollY < 1500) {
-        setIsVisible(false);
-    }
-
-    function scroll(): void {
-        if ((position > 1500) && !isVisible && (window.scrollY < position)) {
-            setIsVisible(true);
-        } else {
-            setIsVisible(false);
-        }
-        
-        position = window.scrollY;
-    }
 
     function scrollToTop(): void {
         window.scrollTo({

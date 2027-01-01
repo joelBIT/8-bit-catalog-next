@@ -34,12 +34,6 @@ export function SearchResult(): ReactElement {
     // The stored results stay in state when the URL no longer describes a search (the Games link on a result page), so they are hidden
     const shownResult = hasSearch ? searchResult : [];
 
-    useEffect(() => {
-        if (hasSearch && !isLoading && !loadError) {
-            search();
-        }
-    }, [hasSearch, isLoading, loadError, searchKey]);
-
     /**
      * Performs a search based on given title text and filters.
      */
@@ -48,6 +42,14 @@ export function SearchResult(): ReactElement {
         setSearchResult(sortGames(result, sortOrder));
         setSearchedKey(searchKey);          // these results belong to this key
     }
+
+    useEffect(() => {
+        if (hasSearch && !isLoading && !loadError) {
+            // The results are stored, not derived: filterGames also saves them in the context, which cannot be done while rendering
+            // eslint-disable-next-line react-hooks/set-state-in-effect
+            search();
+        }
+    }, [hasSearch, isLoading, loadError, searchKey]);
 
     let content = <></>;
 

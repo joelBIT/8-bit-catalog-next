@@ -26,7 +26,7 @@ export default function LoginPage(): ReactElement {
                 </section>
 
                 <section id="loginPage-alternatives">
-                    <article className="provider-login" onClick={signInWithGoogle}>
+                    <article className="provider-login" onClick={() => void signInWithGoogle()}>
                         <Image src="/auth/google.png" alt="Google logo" width={40} height={40} className="provider-image" />
                         <h2 className="provider-text">Sign in with Google</h2>
                     </article>

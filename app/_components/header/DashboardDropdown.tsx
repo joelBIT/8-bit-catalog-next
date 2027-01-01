@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type ReactElement } from "react";
+import { type ReactElement } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { URL_DASHBOARD_PAGE, URL_FILTERS_PAGE, URL_MEMBERS_PAGE, URL_NEWSLETTER_PAGE, URL_SETTINGS_PAGE } from "@/app/_utils/utils";
@@ -11,12 +11,7 @@ import "./DashboardDropdown.css";
  * Dropdown section containing a simple search field and some game recommendations.
  */
 export function DashboardDropdown({show, isAdmin, closeMenu}: {show: boolean, isAdmin: boolean, closeMenu: () => void}): ReactElement {
-    const [isShowing, setIsShowing] = useState<boolean>(show);
     const pathname = usePathname();
-
-    useEffect(() => {
-        setIsShowing(show);
-    }, [show]);
 
     let adminLinks = <></>;
 
@@ -42,7 +37,7 @@ export function DashboardDropdown({show, isAdmin, closeMenu}: {show: boolean, is
 
     return (
         <section id="dashboard-dropdown">
-            <section id="dashboard-inner-content" className={isShowing ? `dropdown ${isAdmin ? " isAdmin" : ""}` : "accordion-panel"}>
+            <section id="dashboard-inner-content" className={show ? `dropdown ${isAdmin ? " isAdmin" : ""}` : "accordion-panel"}>
 
                 <ul className="dashboard-list">
                     <Link href={URL_DASHBOARD_PAGE} className="dashboard-list__item" onClick={() => closeMenu()}>

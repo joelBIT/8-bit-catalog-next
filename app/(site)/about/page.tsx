@@ -14,7 +14,7 @@ export default function AboutPage(): ReactElement {
             <p className="about-text">
                 The 8-bit Catalog is a home for everything Nintendo Entertainment System: a place to browse, remember, and connect 
                 with people who still care about 8 bits.
-                Started in 2024 as a hobby project, it's grown one release at a time, with new games, facts, 
+                Started in 2024 as a hobby project, it&apos;s grown one release at a time, with new games, facts, 
                 and features.
             </p>
 

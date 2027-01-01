@@ -1,9 +1,8 @@
 'use client';
 
-import { ReactElement, useEffect, useState } from "react";
+import { ReactElement } from "react";
 import { useCollection, useOptions } from "@/app/_hooks";
 import { ScrollTopButton } from "@/app/_components/common";
-import { Game } from "@/app/_db/schema/games";
 import { SearchResultOptions } from "@/app/_components/search";
 import { sortGames } from "@/app/_utils/utils";
 import { GameCard } from "@/app/_components/games";
@@ -17,15 +16,7 @@ import "./page.css";
 export default function CollectionPage(): ReactElement {
     const { favouritesList, isLoading, loadError } = useCollection();
     const { sortOrder, gridView, numberGamesShowing } = useOptions();
-    const dataKey = `${sortOrder}:${favouritesList.map(game => game.id).join(',')}`;        // Identifies "this data, sorted this way"
-    const [collection, setCollection] = useState<Game[]>(() => sortGames(favouritesList, sortOrder));
-    const [syncedKey, setSyncedKey] = useState<string>(dataKey);
-    const isSynced = syncedKey === dataKey;
-    
-    useEffect(() => {
-        setCollection(sortGames(favouritesList, sortOrder));
-        setSyncedKey(dataKey);
-    }, [favouritesList, sortOrder, dataKey]);
+    const collection = sortGames(favouritesList, sortOrder);
 
     if (collection.length < 1) {
         return (
@@ -33,7 +24,7 @@ export default function CollectionPage(): ReactElement {
                 <CollectionHeading />
 
                 {
-                    isLoading || !isSynced
+                    isLoading
                         ? <p role="status" className="no-collection__text"> Loading collection... </p>
                         : <h1 className="no-collection__text"> {loadError ? "Could not load your collection" : "Collection is empty"} </h1>
                 }
@@ -47,7 +38,8 @@ export default function CollectionPage(): ReactElement {
         <main id="collectionPage">
             <CollectionHeading />
 
-            <SearchResultOptions searchResult={collection} setSortedGames={setCollection} />
+            {/* Choosing an order changes sortOrder, which sorts the collection above */}
+            <SearchResultOptions searchResult={collection} setSortedGames={() => {}} />
 
             <section className={gridView ? "grid" : "list"}>
                 {

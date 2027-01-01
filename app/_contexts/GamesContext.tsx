@@ -27,25 +27,25 @@ export function GamesProvider({ children }: { children: ReactNode }): ReactEleme
     const [loadError, setLoadError] = useState<boolean>(false);
     const [filteredGames, setFilteredGames] = useState<Game[]>([]);     // Filtered games are stored to facilitate scroll positions in lists when navigating
 
-    useEffect(() => {
-        fetchGames();
-    }, []);
-
     /**
      * Retrieve all games.
      */
-    async function fetchGames(): Promise<void> {
-        const result = await getAllGamesRequest();
+    function fetchGames(): Promise<void> {
+        return getAllGamesRequest().then(result => {
+            if (result) {
+                setGames(result.games);
+                setLoadError(false);
+            } else {
+                setLoadError(true);
+            }
 
-        if (result) {
-            setGames(result.games);
-            setLoadError(false);
-        } else {
-            setLoadError(true);
-        }
-        
-        setIsLoading(false);
+            setIsLoading(false);
+        });
     }
+
+    useEffect(() => {
+        void fetchGames();
+    }, []);
 
     /** 
      * Used by the "Try again" button. 
@@ -53,7 +53,7 @@ export function GamesProvider({ children }: { children: ReactNode }): ReactEleme
     function reloadGames(): void {
         setIsLoading(true);
         setLoadError(false);
-        fetchGames();
+        void fetchGames();
     }
 
     /**

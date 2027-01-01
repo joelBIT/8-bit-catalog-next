@@ -86,6 +86,8 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
             return;                         // wait until we know whether there is a session
         }
 
+        // The state is reset here because it follows the session, and localStorage can only be read in the browser
+        /* eslint-disable react-hooks/set-state-in-effect */
         pendingSaves.current = new Map();       // results of requests made before a log in or out no longer matter
         setSaveError('');
         setLoadError(false);
@@ -95,6 +97,8 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
             setLoadedFor(false);
             return;
         }
+
+        /* eslint-enable react-hooks/set-state-in-effect */
 
         let cancelled = false;                  // If a user logs out while a request is still in flight, the late response would otherwise re-populate the list with the account’s favourites after logout.
 
@@ -125,7 +129,7 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
         }
 
         setAccountGames([]);
-        loadAccountGames();
+        void loadAccountGames();
 
         return () => { cancelled = true; };
     }, [isLoggedIn, isPending, loadAttempt]);
