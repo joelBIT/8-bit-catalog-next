@@ -1,7 +1,7 @@
-import { date, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { date, pgTable, bigserial, text, timestamp } from 'drizzle-orm/pg-core';
 
 export const newsTable = pgTable('news', {
-    id: serial('id').primaryKey(),
+    id: bigserial('id', { mode: 'number' }).primaryKey(),      // a bigint column, which is returned as text without the mode
     heading: text('heading').notNull(),
     text: text('text').notNull(),
     published: date('published').notNull().defaultNow(),

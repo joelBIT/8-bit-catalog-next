@@ -1,0 +1,39 @@
+.review-summary {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    & .review-summary__stars {
+        display: flex;
+    }
+
+    & .star-rating {
+        display: flex;
+        position: relative;
+        font-size: 24px;
+        width: 24px;
+        height: 24px;
+        line-height: 24px;
+
+        & .empty {
+            color: var(--color-star-gray);
+        }
+
+        & .filled {
+            overflow: hidden;
+            position: absolute;
+            color: var(--gold);
+        }
+    }
+
+    & .review-summary__border {
+        border-left: 1px solid var(--color-real-white);
+        height: 19px;
+    }
+
+    & .review-summary__text {
+        color: #9dadb2;
+        font-family: poppins, sans-serif;
+        font-size: 1rem;
+    }
+}

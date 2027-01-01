@@ -138,6 +138,14 @@ describe('guest favourites', () => {
         expect(result.current.favouritesList).toEqual([contra]);
     });
 
+    it('reads ids that were stored as text', async () => {
+        localStorage.setItem('favouriteGames', JSON.stringify(['1', { id: '2' }, 'x']));
+
+        const { result } = await setup();
+
+        expect(result.current.favouritesList).toEqual([contra, metroid]);
+    });
+
     it('removes a game', async () => {
         localStorage.setItem('favouriteGames', '[1,2]');
         const { result } = await setup();

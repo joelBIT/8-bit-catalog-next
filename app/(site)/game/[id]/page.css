@@ -196,6 +196,7 @@
         & .gamePage-figure {
             & .game-heading {
                 left: 1rem;
+                top: 25%;
 
                 & .game-title {
                     font-size: 3rem;

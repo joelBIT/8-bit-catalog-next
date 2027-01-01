@@ -39,9 +39,9 @@ function readGuestIds(): number[] {
         if (!Array.isArray(stored)) {
             return [];
         }
-        // Whole game objects were stored earlier, so the id is taken from those
-        const ids = stored.map(item => typeof item === 'number' ? item : item?.id);
-        return [...new Set(ids.filter((id): id is number => Number.isInteger(id) && id > 0))];
+        // Whole game objects were stored earlier, so the id is taken from those. Ids have also been stored as text
+        const ids = stored.map(item => Number(typeof item === 'object' ? item?.id : item));
+        return [...new Set(ids.filter(id => Number.isInteger(id) && id > 0))];
     } catch {
         return [];
     }

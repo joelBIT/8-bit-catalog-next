@@ -1,7 +1,7 @@
-import { boolean, date, integer, pgTable, serial, text, timestamp } from 'drizzle-orm/pg-core';
+import { boolean, date, integer, pgTable, bigserial, text, timestamp } from 'drizzle-orm/pg-core';
 
 export const gamesTable = pgTable('games', {
-    id: serial('id').primaryKey(),
+    id: bigserial('id', { mode: 'number' }).primaryKey(),      // a bigint column, which is returned as text without the mode
     createdAt: timestamp('created_at').notNull().defaultNow(),
     title: text('title').notNull(),
     players: integer('players').notNull(),

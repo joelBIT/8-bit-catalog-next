@@ -39,6 +39,8 @@
     --color-nintendo-gray: #9D99A0;
     --color-nintendo-gray-light: #ADA8AD;
     --color-real-black: #000000;
+    --gold: #e0a83e;                   /* filled review stars, the same as on RollNES */
+    --color-star-gray: #a9a9a9;
     --color-real-white: #fff;
     --color-slider-knob: var(--color-card-light);
     --color-success: #45ca4e;
