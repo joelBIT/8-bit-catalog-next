@@ -15,7 +15,7 @@ import "./page.css";
  * Renders the current user's game collection as game cards either in Grid view or List view.
  */
 export default function CollectionPage(): ReactElement {
-    const { favouritesList, isLoading } = useCollection();
+    const { favouritesList, isLoading, loadError } = useCollection();
     const { sortOrder, gridView, numberGamesShowing } = useOptions();
     const dataKey = `${sortOrder}:${favouritesList.map(game => game.id).join(',')}`;        // Identifies "this data, sorted this way"
     const [collection, setCollection] = useState<Game[]>(() => sortGames(favouritesList, sortOrder));
@@ -35,7 +35,7 @@ export default function CollectionPage(): ReactElement {
                 {
                     isLoading || !isSynced
                         ? <p role="status" className="no-collection__text"> Loading collection... </p>
-                        : <h1 className="no-collection__text"> Collection is empty </h1>
+                        : <h1 className="no-collection__text"> {loadError ? "Could not load your collection" : "Collection is empty"} </h1>
                 }
 
                 <div className="darken-image-bottom" />

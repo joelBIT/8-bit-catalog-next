@@ -2,6 +2,7 @@ import { ReactNode, Suspense } from "react";
 import type { Metadata } from "next";
 import { Header } from "@/app/_components/header";
 import { Footer } from "@/app/_components/footer";
+import { CollectionNotice } from "@/app/_components/common/CollectionNotice";
 import { CollectionProvider, OptionsProvider } from "@/app/_contexts";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function RootLayout({ children }: Readonly<{ children: ReactNode 
                     <Header />
                     {children} 
                     <Footer />
+                    <CollectionNotice />
                 </CollectionProvider>
             </OptionsProvider>
         </Suspense>
