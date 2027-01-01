@@ -11,22 +11,11 @@ import { articleContentsTable } from './schema/article_contents';
 
 /**
  * Send a GET request and retrieve all articles (without article content). Used for ArticleCards in architecturePage.
+ * A failed query throws: an empty list would be cached with the page as if there were no articles.
  */
 export async function getAllArticles(): Promise<Article[]> {
-    try {
-        const response = await databaseClient.select().from(articlesTable);
-        const articles = []
-        for (let i = 0; i < response.length; i++) {
-            const article: Article = {...response[i], articleContents: []};
-            articles.push(article);
-        }
-
-        return articles;
-    } catch (error) {
-        console.log(error);
-    }
-
-    return [];
+    const response = await databaseClient.select().from(articlesTable);
+    return response.map(article => ({ ...article, articleContents: [] }));
 }
 
 /**

@@ -57,7 +57,7 @@ async function Articles({articles}: {articles: Article[]}): Promise<ReactElement
                 articles.length > 0 ? 
                     articles.map((article: Article) => <ArticleCard article={article} key={article.title}/>)
                     :
-                    <h2 className="message-failure"> Could not load articles </h2>
+                    <h2 className="articles-text"> No articles yet </h2>
             }
         </section>
     );
