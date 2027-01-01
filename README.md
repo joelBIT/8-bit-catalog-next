@@ -1,5 +1,7 @@
 # The 8-bit Catalog
 
+[![Tests](https://github.com/joelBIT/8-bit-catalog-next/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/joelBIT/8-bit-catalog-next/actions/workflows/test.yml)
+
 The 8-bit Catalog is a searchable library of games released for the Nintendo Entertainment System (NES), with news, articles and history about the console. Visitors can browse and collect games without an account; signing up keeps the collection in the account. This project is a work in progress.
 
 ## Functionality
