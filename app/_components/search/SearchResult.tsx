@@ -31,6 +31,9 @@ export function SearchResult(): ReactElement {
     const [searchedKey, setSearchedKey] = useState<string>('');
     const resultsAreCurrent = searchedKey === searchKey;
 
+    // The stored results stay in state when the URL no longer describes a search (the Games link on a result page), so they are hidden
+    const shownResult = hasSearch ? searchResult : [];
+
     useEffect(() => {
         if (hasSearch && !isLoading && !loadError) {
             search();
@@ -55,10 +58,10 @@ export function SearchResult(): ReactElement {
                 <span className="authButton__text"> Try again </span>
             </button>
         </>;
-    } else if (searchResult.length > 0) {
+    } else if (shownResult.length > 0) {
         content = <>
-            <h1 className="search-result-text message-success"> {`Found ${searchResult.length} game${searchResult.length > 1 ? "s" : ""}`} </h1>
-            <SearchResultOptions searchResult={searchResult} setSortedGames={setSearchResult} />
+            <h1 className="search-result-text message-success"> {`Found ${shownResult.length} game${shownResult.length > 1 ? "s" : ""}`} </h1>
+            <SearchResultOptions searchResult={shownResult} setSortedGames={setSearchResult} />
         </>;
     } else if (hasSearch && resultsAreCurrent) {
         content = <h1 className="search-result-text message-failure"> No games found </h1>;     // only when the search really ran on the loaded games
@@ -72,7 +75,7 @@ export function SearchResult(): ReactElement {
 
             <section className={gridView ? "grid" : "list"}>
                 {
-                    searchResult.slice(0, numberGamesShowing).map(game => gridView ? <GameCard game={game} key={game.id}/> : <GameListEntry game={game} key={game.id} />)
+                    shownResult.slice(0, numberGamesShowing).map(game => gridView ? <GameCard game={game} key={game.id}/> : <GameListEntry game={game} key={game.id} />)
                 }
             </section>
                 
