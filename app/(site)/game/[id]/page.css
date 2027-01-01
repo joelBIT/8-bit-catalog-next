@@ -196,7 +196,6 @@
         & .gamePage-figure {
             & .game-heading {
                 left: 1rem;
-                top: 25%;
 
                 & .game-title {
                     font-size: 3rem;
@@ -220,6 +219,16 @@
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@media (max-width: 350px) {
+    #gamePage {
+        & .gamePage-figure {
+            & .game-heading {
+                top: 25%;
             }
         }
     }
