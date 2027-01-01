@@ -3,6 +3,7 @@ import { z } from "zod";
 import NewsletterEmail from "@/app/_components/email/NewsletterEmail";
 import { getAllNewsletterSubscribers } from "@/app/_db/newsletter-db";
 import { getNewsById } from "@/app/_db/news-db";
+import { claimNewsletterSend, releaseNewsletterSend } from "@/app/_db/newsletter-sends-db";
 import { isAuthenticatedAdmin } from "@/app/_auth/server-functions";
 import { sendEmailBatch } from "@/app/_utils/email";
 import { newsletterUrl } from "@/app/_utils/newsletter-token";
@@ -19,7 +20,7 @@ const newsletterContent = z.object({
 });
 
 /**
- * Send the chosen news as a newsletter to all subscribed email addresses. The response always says how many emails were
+ * Send the chosen news as a newsletter to all subscribed email addresses. Each news can be sent once. The response always says how many emails were
  * sent and how many failed: a partly failed send is a 200 with failed > 0, and only a send where nothing could be sent is an error.
  */
 export async function POST(request: Request): Promise<NextResponse> {
@@ -32,6 +33,8 @@ export async function POST(request: Request): Promise<NextResponse> {
         return NextResponse.json({ error: 'A news id is required' }, { status: 400 });
     }
 
+    let claimedId: number | null = null;        // set while nothing has been sent, so the claim can be taken back
+
     try {
         const news = await getNewsById(parsed.data.newsId);
         if (!news) {
@@ -42,6 +45,12 @@ export async function POST(request: Request): Promise<NextResponse> {
         if (!content.success) {
             return NextResponse.json({ error: 'This news is too long to send as a newsletter (heading max 150, text max 10 000 characters)' }, { status: 422 });
         }
+
+        // Claimed before sending, so that a second request is refused also while this one is still sending
+        if (!(await claimNewsletterSend(news.id))) {
+            return NextResponse.json({ error: 'This news has already been sent as a newsletter' }, { status: 409 });
+        }
+        claimedId = news.id;
 
         const subscribers = await getAllNewsletterSubscribers();
         const emails = subscribers
@@ -61,17 +70,23 @@ export async function POST(request: Request): Promise<NextResponse> {
             });
 
         if (emails.length === 0) {
+            await releaseNewsletterSend(news.id);
             return NextResponse.json({ message: 'There are no subscribers', sent: 0, failed: 0 }, { status: 200 });
         }
 
+        claimedId = null;       // from here on some emails may have gone out, and then the claim must stay
         const { sent, failed } = await sendEmailBatch(emails);
 
         if (sent === 0) {
+            await releaseNewsletterSend(news.id);
             return NextResponse.json({ error: 'Could not send newsletter', sent, failed }, { status: 502 });
         }
         return NextResponse.json({ message: 'Newsletter sent', sent, failed }, { status: 200 });
     } catch (error) {
         console.log(error);
+        if (claimedId !== null) {
+            await releaseNewsletterSend(claimedId).catch(console.log);
+        }
         return NextResponse.json({ error: 'Could not send newsletter' }, { status: 500 });
     }
 }

@@ -30,15 +30,16 @@ function describeResult({ ok, sent, failed, error }: NewsletterResult): ActionSt
  * Contains a list of all existing news. Click on the send button after choosing which news to send out to all
  * subscribed email addresses.
  */
-export function NewsList({ news }: { news: News[] }): ReactElement {
+export function NewsList({ news, sentIds }: { news: News[], sentIds: number[] }): ReactElement {
     const [selected, setSelected] = useState<string>(NONE_CHOSEN);       // the id of the chosen news, as text
     const [isSending, setSending] = useState<boolean>(false);
-    const [alreadySent, setAlreadySent] = useState<number[]>([]);        // news sent since the page was opened
+    const [alreadySent, setAlreadySent] = useState<number[]>([]);        // news sent since the page was opened; sentIds has the earlier ones
     const [result, setResult] = useState<ActionState>({ message: '', success: false });
     const sendingRef = useRef<boolean>(false);                           // stops a second click before the screen has updated
 
     const selectedId = selected === NONE_CHOSEN ? null : Number(selected);
-    const wasSent = selectedId !== null && alreadySent.includes(selectedId);
+    const isSent = (id: number): boolean => sentIds.includes(id) || alreadySent.includes(id);
+    const wasSent = selectedId !== null && isSent(selectedId);
     const isDisabled = selectedId === null || isSending || wasSent;
 
     async function sendNewsletter(): Promise<void> {
@@ -81,7 +82,7 @@ export function NewsList({ news }: { news: News[] }): ReactElement {
                 }}
             >
                 <option key={NONE_CHOSEN} value={NONE_CHOSEN}> --- </option>
-                { news.map(element => <option key={element.id} value={String(element.id)}> {element.heading} </option>) }
+                { news.map(element => <option key={element.id} value={String(element.id)}> {element.heading}{isSent(element.id) ? ' (sent)' : ''} </option>) }
             </select>
 
             <StateMessage state={result} />
