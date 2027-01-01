@@ -39,7 +39,9 @@ export default async function SearchPage({ searchParams } : { searchParams: Prom
                                 id="searchTitle"
                                 name="title"
                                 type="text"
-                                placeholder={(params.title && params.title.length > 0) ? params.title : "Game Title"}
+                                key={params.title ?? ''}        // a new input, and value, when the title in the URL changes
+                                defaultValue={params.title ?? ''}
+                                placeholder="Game Title"
                             />
                         </section>
 
