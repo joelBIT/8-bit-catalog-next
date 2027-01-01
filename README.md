@@ -1,29 +1,79 @@
 # The 8-bit Catalog
 
-<br>
+The 8-bit Catalog is a searchable library of games released for the Nintendo Entertainment System (NES), with news, articles and history about the console. Visitors can browse and collect games without an account; signing up keeps the collection in the account. This project is a work in progress.
 
-The 8-bit Catalog is a searchable library of games released for the Nintendo Entertainment System. The React framework Next.js is used for both frontend and backend. Files are persisted in Supabase storage. Drizzle communicates directly with a Supabase Postgres database for storing metadata. Better Auth handle things related to authentication and authorization. Zod and drizzle-zod are used for data validation. Resend is the current library for sending emails to users. This project is a work in progress.
+## Functionality
 
+### Everyone
+- **Game search** by title, category, publisher and developer, with sorting and grid or list view.
+- **Game pages** with cover, release date, number of players and description. Playable games link to an external emulator.
+- **Collection** of favourite games. Guests' picks are kept in the browser and moved to the account at login.
+- **News, articles, timeline, FAQ, resources** and information about the NES architecture.
+- **Newsletter** subscription with email confirmation and one-click unsubscribe.
+- **Contact form**, protected by a rate limit and a honeypot field.
+
+### Members
+- Sign up with email and password (with email verification) or with Google.
+- Reset a forgotten password.
+- Edit profile, profile image, name and password.
+
+### Administrators
+- List, search and add members.
+- Create news and send it as a newsletter. Each news item can be sent once.
+- A filters page for categories, publishers and developers. Changes made there are not saved yet.
+
+## Architecture
+
+The frontend and backend are one [Next.js](https://nextjs.org) application (App Router) written in TypeScript.
+
+| Concern | Technology |
+| --- | --- |
+| UI | React 19 with the React Compiler, plain CSS |
+| Database | Supabase Postgres, accessed with Drizzle ORM |
+| File storage | Supabase Storage (game covers and profile images) |
+| Authentication | Better Auth (email and password, Google, admin roles) |
+| Validation | Zod and drizzle-zod |
+| Email | Resend with React Email templates |
+| Tests | Jest and Testing Library |
+
+### How a request is handled
+- **Pages** are server components that read from the database. Public content pages such as the landing page, FAQ and architecture page are revalidated every hour.
+- **Forms** use server actions in `app/_actions`.
+- **Client-side requests** (games, favourites, timeline and more) go to route handlers in `app/api`.
+- **Access control:** `proxy.ts` redirects visitors without a session cookie away from `/dashboard`. The session and role are then verified on the server by the pages, actions and route handlers.
+- **Client state** is shared through React contexts for the game list, the collection and view options.
+- **Rate limits** on login, registration, newsletter signup and the contact form are counted in the database.
+
+### Project structure
+
+```
+proxy.ts            Redirects logged-out visitors from the dashboard
+app/
+  (auth)/           Login and registration
+  (site)/           The rest of the site, including the dashboard
+  forgot/, reset/   Password reset
+  api/              Route handlers
+  _actions/         Server actions
+  _auth/            Session and role checks
+  _client/          Requests from the browser to the API
+  _components/      React components and email templates
+  _contexts/        Shared client state
+  _db/              Queries, and the Drizzle schema in _db/schema
+  _hooks/           React hooks
+  _utils/           Helpers (rate limiting, email, uploads and more)
+  auth.ts           Better Auth configuration
+```
+
+Tests are in `__tests__` folders next to the code they cover.
 
 
 ## Screenshots
 
-
-
-
-
-
 <img width="1824" height="962" alt="catalog2" src="https://github.com/user-attachments/assets/b1d57eaf-5a03-4345-ad6b-39c68252565f" />
-
-
-
 
 <br>
 
-
 <img width="1824" height="962" alt="catalog3" src="https://github.com/user-attachments/assets/c79d0188-190f-4e26-9952-d68845cf10b4" />
-
-
 
 <br>
 
@@ -32,9 +82,3 @@ The 8-bit Catalog is a searchable library of games released for the Nintendo Ent
 <br>
 
 <img width="360" height="820" alt="catalog5" src="https://github.com/user-attachments/assets/5a9a33b1-02f0-4a59-8cfa-5160cfe887bb" />
-
-
-
-
-
-
