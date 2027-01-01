@@ -52,7 +52,7 @@ export default async function SearchPage({ searchParams } : { searchParams: Prom
                         <section className="selectSection">
                             <h2 className="selectSection__title"> Category </h2>
                 
-                            <select className="selectSection__select" name="category" defaultValue={params.category?.toLowerCase()}>
+                            <select className="selectSection__select" name="category" key={params.category ?? ''} defaultValue={params.category?.toLowerCase()}>
                                 { addAllOption(await getAllCategories()).map((element, index) => <option key={index} value={element.toLowerCase()}> {element} </option>) }
                             </select>
                         </section>
@@ -60,7 +60,7 @@ export default async function SearchPage({ searchParams } : { searchParams: Prom
                         <section className="selectSection">
                             <h2 className="selectSection__title"> Publisher </h2>
                 
-                            <select className="selectSection__select" name="publisher" defaultValue={params.publisher?.toLowerCase()}>
+                            <select className="selectSection__select" name="publisher" key={params.publisher ?? ''} defaultValue={params.publisher?.toLowerCase()}>
                                 { addAllOption(await getAllPublishers()).map((element, index) => <option key={index} value={element.toLowerCase()}> {element} </option>) }
                             </select>
                         </section>
@@ -68,7 +68,7 @@ export default async function SearchPage({ searchParams } : { searchParams: Prom
                         <section className="selectSection">
                             <h2 className="selectSection__title"> Developer </h2>
                 
-                            <select className="selectSection__select" name="developer" defaultValue={params.developer?.toLowerCase()}>
+                            <select className="selectSection__select" name="developer" key={params.developer ?? ''} defaultValue={params.developer?.toLowerCase()}>
                                 { addAllOption(await getAllDevelopers()).map((element, index) => <option key={index} value={element.toLowerCase()}> {element} </option>) }
                             </select>
                         </section>

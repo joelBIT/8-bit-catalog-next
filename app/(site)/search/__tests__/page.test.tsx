@@ -3,9 +3,9 @@ import SearchPage from '../page';
 import { SearchFilter } from '../../../_types/types';
 
 jest.mock('../../../_db/games-db', () => ({
-    getAllCategories: jest.fn(async () => []),
-    getAllDevelopers: jest.fn(async () => []),
-    getAllPublishers: jest.fn(async () => [])
+    getAllCategories: jest.fn(async () => ['Action']),
+    getAllDevelopers: jest.fn(async () => ['Konami']),
+    getAllPublishers: jest.fn(async () => ['Nintendo'])
 }));
 jest.mock('../../../_components/search', () => ({ SearchButton: () => null, SearchResult: () => null }));
 jest.mock('next/form', () => ({ __esModule: true, default: ({ children }: { children: React.ReactNode }) => <form>{children}</form> }));
@@ -26,5 +26,18 @@ describe('SearchPage', () => {
         rerender(await page({}));
 
         expect(title().value).toBe('');
+    });
+
+    it('follows the filters in the URL when they change', async () => {
+        const chosen = () => ['category', 'publisher', 'developer'].map(name => new FormData(title().form!).get(name));
+        const search = { category: 'action', publisher: 'nintendo', developer: 'konami' };
+        const { rerender } = render(await page(search));
+        expect(chosen()).toEqual(['action', 'nintendo', 'konami']);
+
+        rerender(await page({}));
+        expect(chosen()).toEqual(['all', 'all', 'all']);
+
+        rerender(await page(search));       // as when pressing Back
+        expect(chosen()).toEqual(['action', 'nintendo', 'konami']);
     });
 });
