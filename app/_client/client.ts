@@ -96,6 +96,20 @@ export async function addFavouriteGameToDatabaseRequest(game_id: number): Promis
     }
 }
 
+export async function addFavouriteGamesToDatabaseRequest(game_ids: number[]): Promise<boolean> {
+    try {
+        const response = await fetch(`/api/favourites`, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ game_ids })
+        });
+        return response.ok;
+    } catch (error) {
+        console.error(error);
+        return false;
+    }
+}
+
 export async function deleteFavouriteGameFromDatabaseRequest(game_id: number): Promise<boolean> {
     try {
         const response = await fetch(`/api/favourites`, {

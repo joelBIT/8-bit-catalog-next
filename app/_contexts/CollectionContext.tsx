@@ -3,7 +3,9 @@
 import { createContext, ReactElement, ReactNode, useEffect, useRef, useState } from "react";
 import { Game } from "../_db/schema/games";
 import { isLocalStorageAvailable } from "@/app/_utils/utils";
-import { addFavouriteGameToDatabaseRequest, deleteFavouriteGameFromDatabaseRequest, getFavouritesRequest } from "@/app/_client/client";
+import { useRequiredContext } from "../_hooks/useRequiredContext";
+import { GamesContext } from "./GamesContext";
+import { addFavouriteGamesToDatabaseRequest, addFavouriteGameToDatabaseRequest, deleteFavouriteGameFromDatabaseRequest, getFavouritesRequest } from "@/app/_client/client";
 import { authClient } from "../auth-client";
 
 export interface CollectionContextProvider {
@@ -25,14 +27,45 @@ type PendingSave = {
     latest: number;             // the number of the newest request
 };
 
+const STORAGE_KEY = 'favouriteGames';
+
+/** The ids of the games picked while not logged in. Returns [] if storage is unavailable or corrupt. */
+function readGuestIds(): number[] {
+    if (!isLocalStorageAvailable()) {
+        return [];
+    }
+    try {
+        const stored: unknown = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? '[]');
+        if (!Array.isArray(stored)) {
+            return [];
+        }
+        // Whole game objects were stored earlier, so the id is taken from those
+        const ids = stored.map(item => typeof item === 'number' ? item : item?.id);
+        return [...new Set(ids.filter((id): id is number => Number.isInteger(id) && id > 0))];
+    } catch {
+        return [];
+    }
+}
+
+function writeGuestIds(ids: number[]): void {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(ids));
+    } catch (error) {
+        console.log(error);             // e.g. storage is full or blocked. An error thrown here would break the page
+    }
+}
+
 export const CollectionContext = createContext<CollectionContextProvider | undefined>(undefined);
 
 /**
- * Favourite games are kept in a database for users with active sessions. Localstorage is used if there is no active session.
- * If local storage is not available, the colelction of games are only temporarily stored in this Context's favouritesList variable.
+ * Favourite games are kept in a database for users with active sessions. Otherwise their ids are kept in localStorage, and
+ * the games are looked up in the list of all games, so that they are always up to date. At login they are moved to the
+ * account. If local storage is not available, a guest's collection is only stored in this Context.
  */
 export function CollectionProvider({ children }: { children: ReactNode }): ReactElement {
-    const [favouritesList, setFavouritesList] = useState<Game[]>([]);
+    const [accountGames, setAccountGames] = useState<Game[]>([]);
+    const [guestIds, setGuestIds] = useState<number[]>([]);
+    const { games, isLoading: gamesLoading, loadError: gamesFailed, reloadGames } = useRequiredContext(GamesContext, "CollectionProvider", "GamesProvider");
     const [loadedFor, setLoadedFor] = useState<boolean | null>(null);       // which login state the list was loaded for
     const [loadError, setLoadError] = useState<boolean>(false);
     const [saveError, setSaveError] = useState<string>('');
@@ -40,11 +73,13 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
     const pendingSaves = useRef(new Map<number, PendingSave>());         // replaced on log in and log out
     const { data: session, isPending } = authClient.useSession();
     const isLoggedIn = !!session;           // a boolean is stable; the session object may change identity on refresh
-    const STORAGE_KEY = 'favouriteGames';
+
+    const favouritesList = isLoggedIn ? accountGames : sortFavourites(games.filter(game => guestIds.includes(game.id)));
+    const needsGames = !isLoggedIn && guestIds.length > 0;      // a guest's list cannot be shown without them
 
     // Loading until the session is known and the list for that login state has arrived.
     // Derived, so logging in or out automatically goes back to "loading" for the new list.
-    const isLoading = isPending || loadedFor !== isLoggedIn;
+    const isLoading = isPending || loadedFor !== isLoggedIn || (needsGames && gamesLoading);
 
     useEffect(() => {
         if (isPending) {
@@ -56,29 +91,50 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
         setLoadError(false);
 
         if (!isLoggedIn) {
-            setFavouritesList(readGuestFavourites());
+            setGuestIds(readGuestIds());
             setLoadedFor(false);
             return;
         }
 
-        let cancelled = false;                  // If a user logs out while getFavouritesRequest is still in flight, the late response would otherwise re-populate the list with the account’s favourites after logout.
-        setFavouritesList([]);                  // the guest's games must not be shown as the account's
-        getFavouritesRequest().then(games => {
+        let cancelled = false;                  // If a user logs out while a request is still in flight, the late response would otherwise re-populate the list with the account’s favourites after logout.
+
+        async function loadAccountGames(): Promise<void> {
+            // Games picked before logging in are moved to the account first, so that the list below includes them
+            const picked = readGuestIds();
+            let merged = true;
+            if (picked.length > 0) {
+                merged = await addFavouriteGamesToDatabaseRequest(picked);
+                if (merged) {               // removed from storage, or a game removed from the account would come back
+                    writeGuestIds(readGuestIds().filter(id => !picked.includes(id)));
+                }
+            }
+
+            const loaded = await getFavouritesRequest();
             if (cancelled) {
                 return;
             }
-            if (games) {
-                setFavouritesList(games);
+            if (!merged) {
+                setSaveError('Could not add the games you picked before logging in to your account. They are kept in this browser.');
+            }
+            if (loaded) {
+                setAccountGames(loaded);
             } else {
                 setLoadError(true);
             }
             setLoadedFor(true);
-        });
+        }
+
+        setAccountGames([]);
+        loadAccountGames();
 
         return () => { cancelled = true; };
     }, [isLoggedIn, isPending, loadAttempt]);
 
     function reloadFavourites(): void {
+        if (!isLoggedIn) {
+            reloadGames();
+            return;
+        }
         setLoadedFor(null);                     // back to "loading"
         setLoadAttempt(attempt => attempt + 1);
     }
@@ -87,50 +143,19 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
         setSaveError('');
     }
 
-    /** 
-     * Reads the guest's favourites from localStorage. Returns [] if unavailable or corrupt. 
-     */
-    function readGuestFavourites(): Game[] {
-        if (!isLocalStorageAvailable()) {
-            return [];
-        }
-        try {
-            const games = localStorage.getItem(STORAGE_KEY);
-            if (games) {
-                return JSON.parse(games);
-            }
-            localStorage.setItem(STORAGE_KEY, '[]');        // Create storage since it did not exist
-        } catch {
-            return [];
-        }
-
-        return [];
-    }
-
     function sortFavourites(favourites: Game[]): Game[] {
         return favourites.sort((a, b) => a.title.localeCompare(b.title));
     }
 
     /**
-     * Applies a change to the latest list, and saves it in localStorage for guests. The functions below may be called
-     * from a timer, when the favouritesList they can see is out of date, so the change is made with a functional update.
+     * Applies a change to the latest ids and saves them in localStorage. The functions below may be called from a
+     * timer, when the state they can see is out of date, so the change is made with a functional update.
      */
-    function updateFavourites(change: (current: Game[]) => Game[]): void {
-        const isGuest = !isLoggedIn;
-        if (isGuest && !isLocalStorageAvailable()) {
-            return;
-        }
-
-        setFavouritesList(current => {
-            const games = change(current);
-            if (isGuest) {
-                try {
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(games));      // safe to repeat: React may run this twice
-                } catch (error) {
-                    console.log(error);             // e.g. storage is full. An error thrown here would break the page
-                }
-            }
-            return games;
+    function updateGuestIds(change: (current: number[]) => number[]): void {
+        setGuestIds(current => {
+            const ids = change(current);
+            writeGuestIds(ids);             // safe to repeat: React may run this twice
+            return ids;
         });
     }
 
@@ -165,7 +190,7 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
             saves.delete(game.id);
 
             if (save.saved !== favourite) {
-                setFavouritesList(current => save.saved ? withGame(current, game) : withoutGame(current, game));
+                setAccountGames(current => save.saved ? withGame(current, game) : withoutGame(current, game));
                 setSaveError(favourite
                     ? `Could not add ${game.title} to your collection. Please try again.`
                     : `Could not remove ${game.title} from your collection. Please try again.`);
@@ -177,14 +202,15 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
      * Adds a game as a favourite, in the database for a logged in user and otherwise in localStorage.
      */
     function addFavouriteGame(game: Game): void {
-        if (favouritesList.some(favourite => favourite.id === game.id)) {
+        if (isFavourite(game.id)) {
             return;
         }
 
-        updateFavourites(current => withGame(current, game));
-
         if (isLoggedIn) {
+            setAccountGames(current => withGame(current, game));
             saveFavourite(game, true);
+        } else {
+            updateGuestIds(current => current.includes(game.id) ? current : [...current, game.id]);
         }
     }
 
@@ -192,19 +218,20 @@ export function CollectionProvider({ children }: { children: ReactNode }): React
      * Removes a game from the favourites, in the database for a logged in user and otherwise in localStorage.
      */
     function removeFavouriteGame(game: Game): void {
-        updateFavourites(current => withoutGame(current, game));
-
         if (isLoggedIn) {
+            setAccountGames(current => withoutGame(current, game));
             saveFavourite(game, false);
+        } else {
+            updateGuestIds(current => current.filter(id => id !== game.id));
         }
     }
 
     function isFavourite(gameId: number): boolean {
-        return favouritesList.some((favourite: { id: number; }) => favourite.id === gameId);
+        return isLoggedIn ? accountGames.some(favourite => favourite.id === gameId) : guestIds.includes(gameId);
     }
 
     return (
-        <CollectionContext.Provider value={{ favouritesList, isLoading, loadError, saveError, reloadFavourites, dismissSaveError, addFavouriteGame, removeFavouriteGame, isFavourite }}>
+        <CollectionContext.Provider value={{ favouritesList, isLoading, loadError: loadError || (needsGames && gamesFailed), saveError, reloadFavourites, dismissSaveError, addFavouriteGame, removeFavouriteGame, isFavourite }}>
             { children }
         </CollectionContext.Provider>
     );

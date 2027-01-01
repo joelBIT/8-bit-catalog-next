@@ -32,6 +32,18 @@ export async function addFavouriteForUserId(userId: string, gameId: number): Pro
 }
 
 /**
+ * Adds several games to the user's favourites. Ids of games that no longer exist are skipped, so one of them cannot
+ * stop the others from being saved.
+ */
+export async function addFavouritesForUserId(userId: string, gameIds: number[]): Promise<void> {
+    const games = await databaseClient.select({ id: gamesTable.id }).from(gamesTable).where(inArray(gamesTable.id, gameIds));
+
+    if (games.length > 0) {
+        await databaseClient.insert(favouritesTable).values(games.map(game => ({ userId, gameId: game.id }))).onConflictDoNothing();
+    }
+}
+
+/**
  * Delete the supplied game ID from list of favourite games for user with supplied user ID.
  */
 export async function deleteFavouriteForUserId(userId: string, gameId: number): Promise<void> {
