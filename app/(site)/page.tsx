@@ -1,7 +1,7 @@
 import { Suspense, type ReactElement } from "react";
 import { Logo, Newsletter, SuggestionList, NewsCard } from "@/app/_components/home";
 import { getAllTitles } from "../_db/games-db";
-import { getAllNews } from "../_db/news-db";
+import { getTopNews } from "../_db/news-db";
 
 import "./page.css";
 
@@ -57,10 +57,9 @@ async function GameSuggestions(): Promise<ReactElement> {
 }
 
 /**
- * 
- * @returns all news at the moment, change in the future to a limit of 9 news items.
+ * Cards for the 6 most recently published news.
  */
 async function RecentNews(): Promise<ReactElement> {
-    const latest = await getAllNews();
+    const latest = await getTopNews(6);
     return <>{latest.map(item => <NewsCard key={item.id} news={item} />)}</>;
 }
