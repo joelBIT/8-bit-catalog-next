@@ -1,5 +1,5 @@
 /** @jest-environment node */
-import { isAuthenticated, isAuthenticatedAdmin, requireAdmin, requireUser } from '../server-functions';
+import { isAuthenticatedAdmin, requireAdmin, requireUser } from '../server-functions';
 import { auth } from '../../auth';
 import { notFound, redirect } from 'next/navigation';
 
@@ -17,16 +17,6 @@ const user = { id: 'u1', role: 'user' };
 const admin = { id: 'a1', role: 'admin' };
 
 beforeEach(() => jest.clearAllMocks());
-
-describe('isAuthenticated', () => {
-    it('is true with a session and false without', async () => {
-        getSession.mockResolvedValue({ user });
-        expect(await isAuthenticated()).toBe(true);
-
-        getSession.mockResolvedValue(null);
-        expect(await isAuthenticated()).toBe(false);
-    });
-});
 
 describe('isAuthenticatedAdmin', () => {
     it('is true only for the admin role', async () => {

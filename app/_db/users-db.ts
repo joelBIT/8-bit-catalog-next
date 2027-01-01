@@ -2,19 +2,12 @@ import 'server-only';
 
 import { eq } from 'drizzle-orm';
 import { databaseClient } from './db';
-import { users, User } from '@/app/_db/schema/auth/users';
+import { users } from '@/app/_db/schema/auth/users';
 import { InsertProfile, profilesTable } from './schema/profiles';
 import { addressesTable, InsertAddress } from './schema/addresses';
 import { copyDefaultProfileImageToFolder } from './files-db';
 import { DEFAULT_PROFILE_IMAGE } from '../_utils/utils';
 import type { Member } from '../_types/member';
-
-/**
- * Retrieve all users.
- */
-export async function getAllUsers(): Promise<User[]> {
-    return await databaseClient.select().from(users);
-}
 
 /**
  * Retrieve all users together with their profile image name, in one query. Users without a profile get an empty image name.

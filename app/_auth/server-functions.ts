@@ -6,18 +6,6 @@ import { notFound, redirect } from "next/navigation";
 import { auth } from "../auth";
 import { ROLE_ADMIN, URL_LOGIN_PAGE } from "../_utils/utils";
 
-export async function isAuthenticated(): Promise<boolean> {
-    const session = await auth.api.getSession({
-        headers: await headers()
-    });
-
-    if (!session) {
-        return false;
-    }
-
-    return true;
-}
-
 export async function isAuthenticatedAdmin(): Promise<boolean> {
     const session = await auth.api.getSession({
         headers: await headers()

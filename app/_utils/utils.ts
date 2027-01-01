@@ -12,7 +12,6 @@ export const URL_CONTACT_PAGE = "/contact";
 export const URL_DASHBOARD_PAGE = "/dashboard";
 export const URL_FAQ_PAGE = "/faq";
 export const URL_FILTERS_PAGE = URL_DASHBOARD_PAGE + "/filters";
-export const URL_FORBIDDEN_PAGE = "/forbidden";
 export const URL_FORGOT_PAGE = "/forgot";
 export const URL_GAME_PAGE = "/game";
 export const URL_HOME = "/";
@@ -146,17 +145,6 @@ export function convertDateToString(date: Date | string): string {
  */
 export function toDateInputValue(date: Date | null | undefined): string {
     return date && !Number.isNaN(date.getTime()) ? date.toISOString().slice(0, 10) : '';
-}
-
-/**
- * Text should not be longer than 'maxLength' characters. If it is, replace the remaining characters with three dots.
- */
-export function adjustTextLength(text: string, maxLength: number): string {
-    if (text.length > maxLength) {
-        return text.slice(0, maxLength) + "...";
-    }
-
-    return text;
 }
 
 /**

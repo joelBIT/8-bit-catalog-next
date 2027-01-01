@@ -3,7 +3,6 @@ import { Address } from '../_db/schema/addresses';
 import { Game } from '../_db/schema/games';
 import { Profile } from '../_db/schema/profiles';
 import { TimelineEvent } from '../_db/schema/timeline_events';
-import { User } from '../_db/schema/auth/users';
 
 
 /********************************************************************************************
@@ -23,19 +22,6 @@ export async function getAllGamesRequest(): Promise<SearchResult | null> {
     }
 
     return null;
-}
-
-export async function getUsersRequest(): Promise<User[]> {
-    try {
-        const response = await fetch(`/api/users`);
-        if (response.ok) {
-            return await response.json();
-        }
-    } catch (error) {
-        console.error(error);
-    }
-
-    return [];
 }
 
 /**
