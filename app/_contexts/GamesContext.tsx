@@ -76,8 +76,10 @@ export function GamesProvider({ children }: { children: ReactNode }): ReactEleme
 
     const isAll = (value: string | null | undefined): boolean => !value || value === ALL_OPTION_VALUE || value === ALL_OPTION_VALUE.toLowerCase();
 
+    /** Ignores case and surrounding spaces. */
     function getGameByTitle(title: string): Game | undefined {
-        return games.find(game => game.title === title);
+        const wanted = title.trim().toLowerCase();
+        return games.find(game => game.title.trim().toLowerCase() === wanted);
     }
 
     return (

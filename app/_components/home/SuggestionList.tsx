@@ -1,6 +1,6 @@
 'use client';
 
-import { ReactElement, useRef, useState } from "react";
+import { FormEvent, ReactElement, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { URL_GAME_PAGE } from "@/app/_utils/utils";
 import { useGames } from "@/app/_hooks";
@@ -14,12 +14,21 @@ export function SuggestionList({ options }: { options: string[] }): ReactElement
     const [message, setMessage] = useState<string>("");
     const searchRef = useRef<HTMLInputElement>(null);
     const router = useRouter();
-    const { getGameByTitle } = useGames();
+    const { getGameByTitle, isLoading, loadError, reloadGames } = useGames();
 
-    async function viewGame(): Promise<void> {
-        const title = searchRef.current?.value;
+    /** Runs for both the View button and Enter in the text field. */
+    function viewGame(event: FormEvent<HTMLFormElement>): void {
+        event.preventDefault();
+
+        const title = searchRef.current?.value.trim();
         if (!title) {
             setMessage("Please enter a title");
+            return;
+        }
+
+        if (loadError) {            // there is nothing to look the title up in, so try to fetch the games again
+            setMessage("Could not load games. Please try again.");
+            reloadGames();
             return;
         }
 
@@ -29,11 +38,12 @@ export function SuggestionList({ options }: { options: string[] }): ReactElement
             return;
         }
 
+        setMessage("");
         router.push(URL_GAME_PAGE + `/${game.id}`);
     }
 
     return (
-        <section id="suggestion-search">
+        <form id="suggestion-search" onSubmit={viewGame}>
             <input
                 id="gameSearch"
                 name="gameSearch"
@@ -50,10 +60,11 @@ export function SuggestionList({ options }: { options: string[] }): ReactElement
             </datalist>
 
             <section className="button-container">
-                <button id="viewButton" className="arrowButton" onClick={() => viewGame()}> <h2>View</h2> <img src="/arrow-right-bg.png" /> </button>
+                {/* Disabled while the games load, which also stops Enter from submitting */}
+                <button id="viewButton" type="submit" className="arrowButton" disabled={isLoading}> <h2>{isLoading ? "Loading" : "View"}</h2> <img src="/arrow-right-bg.png" alt="" /> </button>
             </section>
 
-            { message.length > 0 ? <h2 className="message-failure"> {message} </h2> : <></> }
-        </section>
+            { message.length > 0 ? <h2 role="alert" className="message-failure"> {message} </h2> : <></> }
+        </form>
     );
 }
