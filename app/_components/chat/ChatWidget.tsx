@@ -9,6 +9,7 @@ import { MAX_QUESTION_LENGTH, SILENCE_TIMEOUT_MS, TIMEOUT_MESSAGE } from "@/app/
 import { URL_GAME_PAGE, URL_SEARCH_PAGE } from "@/app/_utils/utils";
 import { useIsAuthenticated } from "@/app/_auth/client-functions";
 
+import { mentionedGames } from "./mentionedGames";
 import { useVisibleArea } from "./useVisibleArea";
 
 import "./ChatWidget.css";
@@ -33,13 +34,6 @@ function starterQuestions(onGamePage: boolean, isSignedIn: boolean): string[] {
             : ["Recommend a two-player game", "I am trying to remember a game", "How did the NES draw graphics?"],
         ...isSignedIn ? ["Recommend games based on my collection"] : []
     ];
-}
-
-/** Links are shown for the games that were looked up and are also named in the answer. */
-function mentionedGames({ content, games = [] }: Entry): ChatGame[] {
-    const text = content.toLowerCase();
-    return games.filter((game, index) =>
-        text.includes(game.title.toLowerCase()) && games.findIndex(other => other.id === game.id) === index);
 }
 
 /** The model is told to answer in plain text, but sometimes still marks words as bold, which would show as asterisks. */
@@ -223,9 +217,9 @@ export function ChatWidget(): ReactElement {
                         {(entry.content || !entry.error) && <p>{plainText(entry) || "Searching…"}</p>}
                         {entry.error && <p className="chat__error">{entry.error}</p>}
                         {entry.error && <Link href={URL_SEARCH_PAGE} className="chat__link" onClick={showPage}>Go to search</Link>}
-                        {mentionedGames(entry).length > 0 &&
+                        {mentionedGames(entry.content, entry.games ?? []).length > 0 &&
                             <ul className="chat__games">
-                                {mentionedGames(entry).map(game =>
+                                {mentionedGames(entry.content, entry.games ?? []).map(game =>
                                     <li key={game.id}><Link href={`${URL_GAME_PAGE}/${game.id}`} className="chat__link" onClick={showPage}>{game.title}</Link></li>)}
                             </ul>
                         }

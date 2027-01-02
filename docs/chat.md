@@ -27,6 +27,7 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 - On small screens the text field is not focused when the chat opens, so the keyboard does not cover the example questions.
 - The chat moves and shrinks to stay above a phone's keyboard (`useVisibleArea.ts`).
 - Focus returns to the chat button when the chat is closed, and the line above the text field is highlighted while the field has focus.
+- A game that was looked up is linked if the answer names it (`mentionedGames.ts`). Punctuation, "the" and Roman numerals make no difference, and a subtitle can be left out if that does not make the name fit several games.
 - Example questions are shown until the first question is asked. They differ on a game page and for signed-in users.
 - On a game page, "this game" means the one shown. The browser sends only its id, and the title is looked up on the server.
 - On screens at most 700 pixels wide, following a link closes the chat. The conversation is still there when it is opened again.
