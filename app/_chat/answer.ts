@@ -4,9 +4,11 @@ import { createGroq } from '@ai-sdk/groq';
 import { APICallError, isStepCount, RetryError, streamText, tool } from 'ai';
 import { z } from 'zod';
 import { recommendFromCollection } from './recommendations';
+import { correctSpelling } from './spelling';
 import { CONTENT_SOURCES, searchContent } from '../_db/chat-content-db';
 import { getGameDetails, searchGames } from '../_db/chat-search-db';
-import { getAllCategories } from '../_db/games-db';
+import type { GameFilters, GameResult } from '../_db/chat-search-db';
+import { getAllCategories, getAllTitles } from '../_db/games-db';
 import type { ChatEvent, ChatMessage, ChatSource } from './types';
 
 const DEFAULT_MODEL = 'openai/gpt-oss-120b';
@@ -19,6 +21,7 @@ function instructions(categories: string[], signedIn: boolean): string {
         'You are the assistant of The 8-bit Catalog, a website about the Nintendo Entertainment System (NES) and its games.',
         'You help visitors find games, get recommendations, identify a game they half remember and learn about the console, its games and this website.',
         'Use the tools to look games up. Recommend only games that a tool returned, and write their titles exactly as returned.',
+        'Visitors may misspell words. Correct obvious mistakes before searching, and try another search before saying that something is not in the catalog.',
         'To identify a game from a description, think of likely titles yourself and check them with searchGames by title. If none are in the catalog, say so.',
         'The catalog is the source for release dates, publishers, developers and ratings. If it does not have an answer, say that you do not know.',
         'Use searchContent for questions about the console, its history, news and how the website works. Answer from what it returns, and say that you do not know if it does not answer the question.',
@@ -30,6 +33,23 @@ function instructions(categories: string[], signedIn: boolean): string {
         'Answer briefly, in plain text without markdown, and at most 5 games at a time.',
         `Game categories in the catalog: ${categories.join(', ')}.`
     ].join('\n');
+}
+
+/** Searches again with corrected spelling if the title or the words searched for gave no games. */
+async function searchWithCorrection(filters: GameFilters): Promise<GameResult[]> {
+    const games = await searchGames(filters);
+    if (games.length > 0 || !(filters.title || filters.keywords)) {
+        return games;
+    }
+
+    const titles = await getAllTitles();
+    const title = filters.title ? correctSpelling(filters.title, titles) : null;
+    const keywords = filters.keywords ? correctSpelling(filters.keywords, titles) : null;
+    if (!title && !keywords) {
+        return games;
+    }
+
+    return searchGames({ ...filters, title: title ?? filters.title, keywords: keywords ?? filters.keywords });
 }
 
 const year = z.number().int().min(1970).max(2100);
@@ -50,7 +70,7 @@ const publicTools = {
             sortBy: z.enum(['relevance', 'rating', 'title', 'releaseDate']).nullish()
         }),
         // Models often send null for the fields they do not use
-        execute: async input => searchGames(Object.fromEntries(Object.entries(input).filter(([, value]) => value != null)))
+        execute: async input => searchWithCorrection(Object.fromEntries(Object.entries(input).filter(([, value]) => value != null)))
     }),
     getGame: tool({
         description: 'Get one game with its full description, by the id returned from searchGames.',

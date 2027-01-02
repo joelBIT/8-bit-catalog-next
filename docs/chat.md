@@ -29,6 +29,7 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 | `recommendFromCollection` | The user's collection and up to 5 similar games that are not in it | Signed-in users |
 
 - Searches use SQL filters and Postgres full-text search. A passage or description matches if it contains any of the words searched for, in English.
+- If a game search finds nothing, misspelled words are corrected against the words in the game titles and the search is repeated (`spelling.ts`).
 - Without search words, `searchContent` returns the latest news unless a source is given.
 - Recommendations are games in the user's two most collected categories or by their two most collected developers. Equal matches are ordered by rating and then title.
 - Text written directly into pages, and not stored in the database, cannot be searched.
@@ -42,6 +43,7 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 | [request.ts](../app/_chat/request.ts) | Validates and trims the conversation |
 | [answer.ts](../app/_chat/answer.ts) | Instructions, tools, model call and streaming |
 | [recommendations.ts](../app/_chat/recommendations.ts) | Works out what the user collects |
+| [spelling.ts](../app/_chat/spelling.ts) | Corrects misspelled words in game searches |
 | [types.ts](../app/_chat/types.ts) | Types shared by the browser and the server |
 | [chat-search-db.ts](../app/_db/chat-search-db.ts) | Game queries |
 | [chat-content-db.ts](../app/_db/chat-content-db.ts) | Text queries |
