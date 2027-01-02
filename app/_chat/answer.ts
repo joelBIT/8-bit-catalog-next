@@ -12,6 +12,7 @@ import { getGameDetails, searchGames } from '../_db/chat-search-db';
 import type { GameFilters, GameSearch } from '../_db/chat-search-db';
 import { getAllCategories, getAllDevelopers, getAllPublishers, getAllTitles } from '../_db/games-db';
 import type { ChatEvent, ChatMessage, ChatSource } from './types';
+import { ANSWER_TIMEOUT_MS, TIMEOUT_MESSAGE } from './types';
 
 const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 /** Used when the first model's quota is used up. Groq counts the quota of each model separately. */
@@ -196,6 +197,8 @@ async function* modelEvents(model: string, retries: number, { system, messages, 
             console.error(part.error);      // the model is told and can try again
         } else if (part.type === 'error') {
             throw part.error;
+        } else if (part.type === 'abort') {
+            throw new Error('The answer was stopped');     // without this a cut off answer would look complete
         }
     }
 }
@@ -204,12 +207,13 @@ const hasText = (event: ChatEvent): boolean => event.type === 'text' && event.te
 
 async function* answerEvents(messages: ChatMessage[], signal?: AbortSignal, userId?: string, gameId?: number): AsyncGenerator<ChatEvent> {
     let answered = false;
+    const deadline = AbortSignal.timeout(ANSWER_TIMEOUT_MS);
 
     try {
         // The title comes from the database: the browser only says which page it is on
         const system = instructions(await getAllCategories(), !!userId, gameId ? await getGameDetails(gameId) : undefined);
         const models = [...new Set([process.env.GROQ_MODEL || DEFAULT_MODEL, process.env.GROQ_BACKUP_MODEL || DEFAULT_BACKUP_MODEL])];
-        const request = { system, messages, userId, signal };
+        const request = { system, messages, userId, signal: signal ? AbortSignal.any([signal, deadline]) : deadline };
         // Only the last model is retried: waiting for the first one is pointless when another can answer now
         const attempts = models.map((model, index) => () => modelEvents(model, index === models.length - 1 ? 1 : 0, request));
 
@@ -223,7 +227,8 @@ async function* answerEvents(messages: ChatMessage[], signal?: AbortSignal, user
         }
     } catch (error) {
         console.error(error);
-        yield { type: 'error', message: isQuotaError(error) ? QUOTA_MESSAGE : FAILURE_MESSAGE };
+        const message = deadline.aborted ? TIMEOUT_MESSAGE : isQuotaError(error) ? QUOTA_MESSAGE : FAILURE_MESSAGE;
+        yield { type: 'error', message };
     }
 }
 

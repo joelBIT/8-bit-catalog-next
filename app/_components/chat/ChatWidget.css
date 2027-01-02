@@ -132,7 +132,7 @@
             background-color: var(--color-black-light);
         }
 
-        & .chat__message--failed {
+        & .chat__error {
             color: var(--color-warning-text);
         }
     }

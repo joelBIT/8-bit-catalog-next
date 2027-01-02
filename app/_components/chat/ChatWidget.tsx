@@ -5,18 +5,23 @@ import { usePathname } from "next/navigation";
 import type { FormEvent, ReactElement} from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatEvent, ChatGame, ChatMessage, ChatSource} from "@/app/_chat/types";
-import { MAX_QUESTION_LENGTH } from "@/app/_chat/types";
+import { MAX_QUESTION_LENGTH, SILENCE_TIMEOUT_MS, TIMEOUT_MESSAGE } from "@/app/_chat/types";
 import { URL_GAME_PAGE, URL_SEARCH_PAGE } from "@/app/_utils/utils";
 import { useIsAuthenticated } from "@/app/_auth/client-functions";
 
 import "./ChatWidget.css";
 
-type Entry = ChatMessage & { games?: ChatGame[]; sources?: ChatSource[]; failed?: boolean };
+type Entry = ChatMessage & { games?: ChatGame[]; sources?: ChatSource[]; error?: string };
 
 const GENERIC_ERROR = "Something went wrong. Try again, or use the search page.";
 
 /** The same width as where the site changes to its mobile layout. The chat then covers most of the screen. */
 const SMALL_SCREEN = "(max-width: 700px)";
+
+const isSmallScreen = (): boolean => !!window.matchMedia?.(SMALL_SCREEN).matches;
+
+/** How close to the end of the conversation, in pixels, still counts as being at the end. */
+const END_MARGIN = 40;
 
 /** Questions to start from, which show what the chat can do. */
 function starterQuestions(onGamePage: boolean, isSignedIn: boolean): string[] {
@@ -47,6 +52,7 @@ export function ChatWidget(): ReactElement {
     const [question, setQuestion] = useState<string>("");
     const [isWaiting, setIsWaiting] = useState<boolean>(false);
     const logRef = useRef<HTMLDivElement>(null);
+    const followRef = useRef<boolean>(true);          // false while the user has scrolled up to read
     const isSignedIn = useIsAuthenticated();
     const gamePage = usePathname()?.match(new RegExp(`^${URL_GAME_PAGE}/(\\d+)$`));
     const gameId = gamePage ? Number(gamePage[1]) : undefined;
@@ -61,7 +67,9 @@ export function ChatWidget(): ReactElement {
     }
 
     useEffect(() => {
-        logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight });
+        if (followRef.current) {
+            logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight });
+        }
     }, [entries, isOpen]);
 
     function updateAnswer(change: (answer: Entry) => Entry): void {
@@ -77,13 +85,14 @@ export function ChatWidget(): ReactElement {
         } else if (event.type === "sources") {
             updateAnswer(answer => ({ ...answer, sources: event.sources }));
         } else {
-            updateAnswer(answer => ({ ...answer, content: event.message, failed: true }));
+            // What has already been answered is kept, and the error is shown after it
+            updateAnswer(answer => ({ ...answer, error: event.message }));
         }
     }
 
     /** Closes the chat on small screens, where it would hide the page that was asked for. */
     function showPage(): void {
-        if (window.matchMedia?.(SMALL_SCREEN).matches) {
+        if (isSmallScreen()) {
             setIsOpen(false);
         }
     }
@@ -99,17 +108,23 @@ export function ChatWidget(): ReactElement {
         }
 
         // Error messages are not part of the conversation
-        const history = [...entries.filter(entry => !entry.failed && entry.content), { role: "user" as const, content }]
+        const history = [...entries.filter(entry => !entry.error && entry.content), { role: "user" as const, content }]
             .map(({ role, content }) => ({ role, content }));
         setEntries(current => [...current, { role: "user", content }, { role: "assistant", content: "" }]);
         setQuestion("");
         setIsWaiting(true);
+        followRef.current = true;
+
+        // Gives up if nothing arrives for a while, so that a stalled request cannot lock the chat
+        const controller = new AbortController();
+        let timer = setTimeout(() => controller.abort(), SILENCE_TIMEOUT_MS);
 
         try {
             const response = await fetch("/api/chat", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ messages: history.slice(-6), gameId })
+                body: JSON.stringify({ messages: history.slice(-6), gameId }),
+                signal: controller.signal
             });
 
             if (!response.ok || !response.body) {
@@ -122,6 +137,8 @@ export function ChatWidget(): ReactElement {
             const decoder = new TextDecoder();
             let buffer = "";
             for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+                clearTimeout(timer);
+                timer = setTimeout(() => controller.abort(), SILENCE_TIMEOUT_MS);
                 buffer += decoder.decode(chunk.value, { stream: true });
                 const lines = buffer.split("\n");
                 buffer = lines.pop() ?? "";             // the last line is not complete yet
@@ -129,15 +146,16 @@ export function ChatWidget(): ReactElement {
             }
         } catch (error) {
             console.log(error);
-            showEvent({ type: "error", message: GENERIC_ERROR });
+            showEvent({ type: "error", message: controller.signal.aborted ? TIMEOUT_MESSAGE : GENERIC_ERROR });
         } finally {
+            clearTimeout(timer);
             setIsWaiting(false);
         }
     }
 
     if (!isOpen) {
         return (
-            <button type="button" className="chat-toggle" onClick={() => setIsOpen(true)} aria-label="Open the game chat">
+            <button type="button" className="chat-toggle" onClick={() => { followRef.current = true; setIsOpen(true); }} aria-label="Open the game chat">
                 <span className="material-symbols-outlined" aria-hidden="true">forum</span>
             </button>
         );
@@ -153,7 +171,13 @@ export function ChatWidget(): ReactElement {
                 </button>
             </div>
 
-            <div className="chat__log" ref={logRef} role="log" aria-busy={isWaiting}>
+            <div
+                className="chat__log"
+                ref={logRef}
+                role="log"
+                aria-busy={isWaiting}
+                onScroll={({ currentTarget: log }) => followRef.current = log.scrollHeight - log.scrollTop - log.clientHeight < END_MARGIN}
+            >
                 <p className="chat__notice">
                     Ask for a recommendation, describe a game you are trying to remember, or ask about the console. Answers are written by an AI and can be
                     wrong. Your messages are sent to Groq, so do not include personal information.
@@ -166,16 +190,17 @@ export function ChatWidget(): ReactElement {
                     </ul>
                 }
                 {entries.map((entry, index) =>
-                    <div key={index} className={`chat__message chat__message--${entry.role}${entry.failed ? " chat__message--failed" : ""}`}>
-                        <p>{plainText(entry) || "Searching…"}</p>
-                        {entry.failed && <Link href={URL_SEARCH_PAGE} className="chat__link" onClick={showPage}>Go to search</Link>}
+                    <div key={index} className={`chat__message chat__message--${entry.role}`}>
+                        {(entry.content || !entry.error) && <p>{plainText(entry) || "Searching…"}</p>}
+                        {entry.error && <p className="chat__error">{entry.error}</p>}
+                        {entry.error && <Link href={URL_SEARCH_PAGE} className="chat__link" onClick={showPage}>Go to search</Link>}
                         {mentionedGames(entry).length > 0 &&
                             <ul className="chat__games">
                                 {mentionedGames(entry).map(game =>
                                     <li key={game.id}><Link href={`${URL_GAME_PAGE}/${game.id}`} className="chat__link" onClick={showPage}>{game.title}</Link></li>)}
                             </ul>
                         }
-                        {!entry.failed && entry.sources &&
+                        {!entry.error && entry.sources &&
                             <ul className="chat__games" aria-label="Read more">
                                 {entry.sources.map(source =>
                                     <li key={source.href}><Link href={source.href} className="chat__link" onClick={showPage}>{source.title}</Link></li>)}
@@ -193,7 +218,7 @@ export function ChatWidget(): ReactElement {
                     maxLength={MAX_QUESTION_LENGTH}
                     placeholder="Your question"
                     aria-label="Your question"
-                    autoFocus
+                    autoFocus={!isSmallScreen()}       // on phones the keyboard would cover the example questions
                 />
                 <button type="submit" className="chat__send" disabled={isWaiting || !question.trim()}>Send</button>
             </form>

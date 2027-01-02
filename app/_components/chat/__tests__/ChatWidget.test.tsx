@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { TextDecoder, TextEncoder } from 'util';
 import { ChatWidget } from '../ChatWidget';
 
@@ -29,6 +29,63 @@ describe('ChatWidget', () => {
     beforeEach(() => {
         isSignedIn = false;
         path = '/';
+        window.matchMedia = jest.fn().mockReturnValue({ matches: false });
+    });
+
+    it('keeps what was answered when an error follows', async () => {
+        global.fetch = jest.fn().mockResolvedValue(streamed('{"type":"text","text":"Try Contra"}\n{"type":"error","message":"Limit reached"}\n'));
+        render(<ChatWidget />);
+
+        ask('A shooter?');
+
+        expect(await screen.findByText('Limit reached')).toBeInTheDocument();
+        expect(screen.getByText('Try Contra')).toBeInTheDocument();
+    });
+
+    it('gives up on a request that stays silent, so that a new question can be asked', async () => {
+        jest.useFakeTimers();
+        global.fetch = jest.fn((_url: unknown, init?: RequestInit) =>
+            new Promise<Response>((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(new Error('aborted')))));
+        jest.spyOn(console, 'log').mockImplementation(() => {});
+        render(<ChatWidget />);
+        ask('A shooter?');
+
+        await act(() => jest.advanceTimersByTimeAsync(35_000));
+
+        expect(screen.getByText('The answer took too long. Try again.')).toBeInTheDocument();
+        fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Again' } });
+        expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled();
+        jest.useRealTimers();
+    });
+
+    it.each([[true, false], [false, true]])('on a small screen (%s) the text field gets focus: %s', (isSmall, hasFocus) => {
+        window.matchMedia = jest.fn().mockReturnValue({ matches: isSmall });
+        render(<ChatWidget />);
+
+        fireEvent.click(screen.getByRole('button', { name: 'Open the game chat' }));
+
+        expect(document.activeElement === screen.getByRole('textbox')).toBe(hasFocus);
+    });
+
+    it('does not scroll down while the user reads further up', async () => {
+        const scrollTo = jest.fn();
+        HTMLElement.prototype.scrollTo = scrollTo;
+        let finish: () => void = () => {};
+        global.fetch = jest.fn().mockReturnValue(new Promise(resolve => {
+            finish = () => resolve(streamed('{"type":"text","text":"Try Contra."}\n'));
+        }));
+        render(<ChatWidget />);
+        ask('A shooter?');
+        const log = screen.getByRole('log');
+        Object.defineProperties(log, { scrollHeight: { value: 1000 }, clientHeight: { value: 300 }, scrollTop: { value: 0 } });
+        fireEvent.scroll(log);
+        scrollTo.mockClear();
+
+        finish();
+        await screen.findByText('Try Contra.');
+
+        expect(scrollTo).not.toHaveBeenCalled();
+        delete (HTMLElement.prototype as Partial<HTMLElement>).scrollTo;
     });
 
     it('asks a starter question about the game whose page is shown', async () => {
