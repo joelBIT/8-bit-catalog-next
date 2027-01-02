@@ -12,7 +12,9 @@
     "email": "email dev --dir app/_components/email"
   },
   "dependencies": {
+    "@ai-sdk/groq": "^4.0.102",
     "@react-email/components": "^1.0.1",
+    "ai": "^7.1.23",
     "better-auth": "^1.6.23",
     "drizzle-orm": "^0.45.1",
     "drizzle-zod": "^0.8.3",
@@ -50,5 +52,7 @@
     "@types/react": "19.0.8",
     "@types/react-dom": "19.0.3"
   },
-  "engines": { "node": ">=22.19" }
+  "engines": {
+    "node": ">=22.19"
+  }
 }

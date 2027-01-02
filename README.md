@@ -12,6 +12,7 @@ The 8-bit Catalog is a searchable library of games released for the Nintendo Ent
 - **Collection** of favourite games. Guests' picks are kept in the browser and moved to the account at login.
 - **News** (latest on the landing page, all on `/news`), **articles, timeline, FAQ, resources** and information about the NES architecture.
 - **Newsletter** subscription with email confirmation and one-click unsubscribe.
+- **Game chat** that recommends games (also based on a member's collection), helps identify a half-remembered one and answers questions about the console and the site. See [Chat](#chat).
 - **Contact form**, protected by a rate limit and a honeypot field.
 
 ### Members
@@ -68,6 +69,12 @@ app/
 
 Tests are in `__tests__` folders next to the code they cover.
 
+
+## Chat
+
+The chat uses a model on [Groq](https://console.groq.com) that searches the game catalog (`app/_db/chat-search-db.ts`) and the FAQ, articles, news and timeline (`app/_db/chat-content-db.ts`).
+
+For signed-in users, the chat can also recommend games from their collection. The titles in the collection are then sent to Groq, but nothing that identifies the user.
 
 ## Screenshots
 
