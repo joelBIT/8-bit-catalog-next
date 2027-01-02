@@ -4,27 +4,6 @@
 
 The 8-bit Catalog is a searchable library of games released for the Nintendo Entertainment System (NES), with news, articles and history about the console. Visitors can browse and collect games without an account; signing up keeps the collection in the account. This project is a work in progress.
 
-## Functionality
-
-### Everyone
-- **Game search** by title, category, publisher and developer, with sorting and grid or list view.
-- **Game pages** with cover, release date, number of players and description. Playable games link to an external emulator.
-- **Collection** of favourite games. Guests' picks are kept in the browser and moved to the account at login.
-- **News** (latest on the landing page, all on `/news`), **articles, timeline, FAQ, resources** and information about the NES architecture.
-- **Newsletter** subscription with email confirmation and one-click unsubscribe.
-- **Game chat** that recommends games (also based on a member's collection), helps identify a half-remembered one and answers questions about the console and the site. See [Chat](#chat).
-- **Contact form**, protected by a rate limit and a honeypot field.
-
-### Members
-- Sign up with email and password (with email verification) or with Google.
-- Reset a forgotten password.
-- Edit profile, profile image, name and password.
-
-### Administrators
-- List, search and add members.
-- Create news and send it as a newsletter. Each news item can be sent once.
-- A filters page for categories, publishers and developers. Changes made there are not saved yet.
-
 ## Architecture
 
 The frontend and backend are one [Next.js](https://nextjs.org) application (App Router) written in TypeScript.
