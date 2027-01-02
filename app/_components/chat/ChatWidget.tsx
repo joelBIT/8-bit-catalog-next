@@ -114,12 +114,13 @@ export function ChatWidget(): ReactElement {
 
     return (
         <section className="chat" aria-label="Game chat" onKeyDown={event => event.key === "Escape" && setIsOpen(false)}>
-            <header className="chat__header">
+            {/* Not a header element, since the styles of the site's header would move it */}
+            <div className="chat__header">
                 <h2 className="chat__title">Game chat</h2>
                 <button type="button" className="chat__close" onClick={() => setIsOpen(false)} aria-label="Close the game chat">
                     <span className="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
-            </header>
+            </div>
 
             <div className="chat__log" ref={logRef} role="log" aria-busy={isWaiting}>
                 <p className="chat__notice">
