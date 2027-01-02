@@ -1,6 +1,7 @@
 'use client';
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import type { FormEvent, ReactElement} from "react";
 import { useEffect, useRef, useState } from "react";
 import type { ChatEvent, ChatGame, ChatMessage, ChatSource} from "@/app/_chat/types";
@@ -13,6 +14,19 @@ import "./ChatWidget.css";
 type Entry = ChatMessage & { games?: ChatGame[]; sources?: ChatSource[]; failed?: boolean };
 
 const GENERIC_ERROR = "Something went wrong. Try again, or use the search page.";
+
+/** The same width as where the site changes to its mobile layout. The chat then covers most of the screen. */
+const SMALL_SCREEN = "(max-width: 700px)";
+
+/** Questions to start from, which show what the chat can do. */
+function starterQuestions(onGamePage: boolean, isSignedIn: boolean): string[] {
+    return [
+        ...onGamePage
+            ? ["Tell me about this game", "Recommend games like this one"]
+            : ["Recommend a two-player game", "I am trying to remember a game", "How did the NES draw graphics?"],
+        ...isSignedIn ? ["Recommend games based on my collection"] : []
+    ];
+}
 
 /** Links are shown for the games that were looked up and are also named in the answer. */
 function mentionedGames({ content, games = [] }: Entry): ChatGame[] {
@@ -34,6 +48,8 @@ export function ChatWidget(): ReactElement {
     const [isWaiting, setIsWaiting] = useState<boolean>(false);
     const logRef = useRef<HTMLDivElement>(null);
     const isSignedIn = useIsAuthenticated();
+    const gamePage = usePathname()?.match(new RegExp(`^${URL_GAME_PAGE}/(\\d+)$`));
+    const gameId = gamePage ? Number(gamePage[1]) : undefined;
     const [wasSignedIn, setWasSignedIn] = useState<boolean>(isSignedIn);
 
     // Answers can describe the user's collection, so they are removed when the user signs out
@@ -65,9 +81,19 @@ export function ChatWidget(): ReactElement {
         }
     }
 
-    async function ask(submit: FormEvent): Promise<void> {
+    /** Closes the chat on small screens, where it would hide the page that was asked for. */
+    function showPage(): void {
+        if (window.matchMedia?.(SMALL_SCREEN).matches) {
+            setIsOpen(false);
+        }
+    }
+
+    function submitQuestion(submit: FormEvent): void {
         submit.preventDefault();
-        const content = question.trim();
+        void ask(question.trim());
+    }
+
+    async function ask(content: string): Promise<void> {
         if (!content || isWaiting) {
             return;
         }
@@ -83,7 +109,7 @@ export function ChatWidget(): ReactElement {
             const response = await fetch("/api/chat", {
                 method: "POST",
                 headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ messages: history.slice(-6) })
+                body: JSON.stringify({ messages: history.slice(-6), gameId })
             });
 
             if (!response.ok || !response.body) {
@@ -133,27 +159,33 @@ export function ChatWidget(): ReactElement {
                     wrong. Your messages are sent to Groq, so do not include personal information.
                     {isSignedIn && " If you ask about your collection, the titles in it are sent too."}
                 </p>
+                {entries.length === 0 &&
+                    <ul className="chat__starters" aria-label="Example questions">
+                        {starterQuestions(gameId !== undefined, isSignedIn).map(starter =>
+                            <li key={starter}><button type="button" className="chat__starter" onClick={() => void ask(starter)}>{starter}</button></li>)}
+                    </ul>
+                }
                 {entries.map((entry, index) =>
                     <div key={index} className={`chat__message chat__message--${entry.role}${entry.failed ? " chat__message--failed" : ""}`}>
                         <p>{plainText(entry) || "Searching…"}</p>
-                        {entry.failed && <Link href={URL_SEARCH_PAGE} className="chat__link">Go to search</Link>}
+                        {entry.failed && <Link href={URL_SEARCH_PAGE} className="chat__link" onClick={showPage}>Go to search</Link>}
                         {mentionedGames(entry).length > 0 &&
                             <ul className="chat__games">
                                 {mentionedGames(entry).map(game =>
-                                    <li key={game.id}><Link href={`${URL_GAME_PAGE}/${game.id}`} className="chat__link">{game.title}</Link></li>)}
+                                    <li key={game.id}><Link href={`${URL_GAME_PAGE}/${game.id}`} className="chat__link" onClick={showPage}>{game.title}</Link></li>)}
                             </ul>
                         }
                         {!entry.failed && entry.sources &&
                             <ul className="chat__games" aria-label="Read more">
                                 {entry.sources.map(source =>
-                                    <li key={source.href}><Link href={source.href} className="chat__link">{source.title}</Link></li>)}
+                                    <li key={source.href}><Link href={source.href} className="chat__link" onClick={showPage}>{source.title}</Link></li>)}
                             </ul>
                         }
                     </div>
                 )}
             </div>
 
-            <form className="chat__form" onSubmit={event => void ask(event)}>
+            <form className="chat__form" onSubmit={submitQuestion}>
                 <input
                     className="chat__input"
                     value={question}

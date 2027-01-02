@@ -6,6 +6,8 @@ import { ChatWidget } from '../ChatWidget';
 Object.assign(global, { TextDecoder, TextEncoder });
 
 let isSignedIn = false;
+let path = '/';
+jest.mock('next/navigation', () => ({ usePathname: () => path }));
 jest.mock('../../../_auth/client-functions', () => ({ useIsAuthenticated: () => isSignedIn }));
 
 /** A response whose body arrives in the given pieces. */
@@ -24,6 +26,37 @@ function ask(question: string) {
 }
 
 describe('ChatWidget', () => {
+    beforeEach(() => {
+        isSignedIn = false;
+        path = '/';
+    });
+
+    it('asks a starter question about the game whose page is shown', async () => {
+        path = '/game/206';
+        global.fetch = jest.fn().mockResolvedValue(streamed('{"type":"text","text":"A shooter."}\n'));
+        render(<ChatWidget />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open the game chat' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Tell me about this game' }));
+
+        expect(await screen.findByText('A shooter.')).toBeInTheDocument();
+        expect(JSON.parse((global.fetch as jest.Mock).mock.calls[0][1].body)).toEqual({
+            messages: [{ role: 'user', content: 'Tell me about this game' }], gameId: 206
+        });
+        expect(screen.queryByRole('list', { name: 'Example questions' })).not.toBeInTheDocument();
+    });
+
+    it.each([[true, false], [false, true]])('on a small screen (%s) a followed link leaves the chat open: %s', async (isSmall, staysOpen) => {
+        window.matchMedia = jest.fn().mockReturnValue({ matches: isSmall });
+        global.fetch = jest.fn().mockResolvedValue({ ok: false, json: async () => ({ message: 'Limit reached' }) });
+        render(<ChatWidget />);
+        ask('A shooter?');
+
+        fireEvent.click(await screen.findByRole('link', { name: 'Go to search' }));
+
+        expect(screen.queryByRole('textbox') !== null).toBe(staysOpen);
+    });
+
     it('shows the streamed answer and links only the games it names', async () => {
         global.fetch = jest.fn().mockResolvedValue(streamed(
             '{"type":"games","games":[{"id":1,"title":"Contra"},{"id":2,"title":"Tetris"}]}\n{"type":"te',

@@ -2,7 +2,7 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { auth } from '@/app/auth';
 import { QUOTA_MESSAGE, streamAnswer, FAILURE_MESSAGE } from '@/app/_chat/answer';
-import { readMessages } from '@/app/_chat/request';
+import { readGameId, readMessages } from '@/app/_chat/request';
 import type { RateLimit } from '@/app/_utils/rate-limit';
 import { getClientIp, isRateLimited } from '@/app/_utils/rate-limit';
 
@@ -35,7 +35,8 @@ export async function POST(request: Request): Promise<Response> {
         return failure('Invalid request', 415);
     }
 
-    const messages = readMessages(await request.json().catch(() => null));
+    const body: unknown = await request.json().catch(() => null);
+    const messages = readMessages(body);
     if (!messages) {
         return failure('Invalid request', 400);
     }
@@ -54,7 +55,7 @@ export async function POST(request: Request): Promise<Response> {
         return failure(FAILURE_MESSAGE, 500);
     }
 
-    return new Response(streamAnswer(messages, request.signal, await getUserId()), {
+    return new Response(streamAnswer(messages, request.signal, await getUserId(), readGameId(body)), {
         headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' }
     });
 }

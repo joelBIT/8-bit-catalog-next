@@ -28,3 +28,10 @@ export function readMessages(body: unknown): ChatMessage[] | null {
 
     return messages.map(({ role, content }) => ({ role, content: content.slice(0, MAX_HISTORY_MESSAGE_LENGTH) }));
 }
+
+const gameSchema = z.object({ gameId: z.int().positive() });
+
+/** The id of the game whose page the visitor is on, if the request has a valid one. */
+export function readGameId(body: unknown): number | undefined {
+    return gameSchema.safeParse(body).data?.gameId;
+}

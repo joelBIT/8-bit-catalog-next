@@ -12,12 +12,18 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
     └──── streamed answer ─────      tools  →  Postgres
 ```
 
-1. The widget sends the last six messages. The server stores no conversations.
+1. The widget sends the last six messages and, on a game page, the id of that game. The server stores no conversations.
 2. The route validates the request, applies the rate limits and, for a signed-in user, reads the user id from the session.
 3. The model receives the instructions, the conversation and a description of each tool.
 4. The model picks a tool, for example `searchGames` with `minPlayers: 2`. The server runs the query and returns the rows to the model.
 5. The model answers from those rows. It gets at most four steps, so it can search again or look up one game.
 6. The answer is streamed to the browser as one JSON object per line: a piece of text, games to link, pages to read more on, or an error.
+
+## The widget
+
+- Example questions are shown until the first question is asked. They differ on a game page and for signed-in users.
+- On a game page, "this game" means the one shown. The browser sends only its id, and the title is looked up on the server.
+- On screens at most 700 pixels wide, following a link closes the chat. The conversation is still there when it is opened again.
 
 ## Tools
 

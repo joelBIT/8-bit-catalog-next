@@ -17,7 +17,7 @@ const DEFAULT_MODEL = 'openai/gpt-oss-120b';
 export const QUOTA_MESSAGE = 'The chat has reached its limit for now. Try again later, or use the search page.';
 export const FAILURE_MESSAGE = 'Something went wrong. Try again, or use the search page.';
 
-function instructions(categories: string[], signedIn: boolean): string {
+function instructions(categories: string[], signedIn: boolean, currentGame?: { id: number; title: string }): string {
     return [
         'You are the assistant of The 8-bit Catalog, a website about the Nintendo Entertainment System (NES) and its games.',
         'You help visitors find games, get recommendations, identify a game they half remember and learn about the console, its games and this website.',
@@ -36,6 +36,9 @@ function instructions(categories: string[], signedIn: boolean): string {
         'When asked how many games there are, search and answer with the total, not the number of games returned. For a series, such as Mario games, search by title only.',
         'When asked for more games or "the others", find in the conversation what was asked about, search again with those same fields and set offset to the number of games already listed, which is 0 if only a count was given.',
         'When you list game titles and the total is higher than the number listed, say how many more there are. A count alone lists no games.',
+        ...currentGame
+            ? [`The visitor is on the page of the game "${currentGame.title}" (id ${currentGame.id}). "This game" or a question that names no game is about it: look it up with getGame. For games like it, search for others in its category or with similar themes.`]
+            : [],
         `Game categories in the catalog: ${categories.join(', ')}.`,
         'The categories are broad. A genre that is not among them, such as platform games, is found by searching the description words, not by category.'
     ].join('\n');
@@ -149,14 +152,15 @@ function sourcesIn(output: unknown): ChatSource[] {
     return [...pages.values()].slice(0, 2);
 }
 
-async function* answerEvents(messages: ChatMessage[], signal?: AbortSignal, userId?: string): AsyncGenerator<ChatEvent> {
+async function* answerEvents(messages: ChatMessage[], signal?: AbortSignal, userId?: string, gameId?: number): AsyncGenerator<ChatEvent> {
     const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
     let answered = false;
 
     try {
         const result = streamText({
             model: groq(process.env.GROQ_MODEL || DEFAULT_MODEL),
-            instructions: instructions(await getAllCategories(), !!userId),
+            // The title comes from the database: the browser only says which page it is on
+            instructions: instructions(await getAllCategories(), !!userId, gameId ? await getGameDetails(gameId) : undefined),
             messages,
             tools: toolsFor(userId),
             stopWhen: isStepCount(4),
@@ -198,8 +202,8 @@ async function* answerEvents(messages: ChatMessage[], signal?: AbortSignal, user
 }
 
 /** Answers the last message of the conversation, as a stream with one JSON object per line. */
-export function streamAnswer(messages: ChatMessage[], signal?: AbortSignal, userId?: string): ReadableStream<Uint8Array> {
-    const events = answerEvents(messages, signal, userId);
+export function streamAnswer(messages: ChatMessage[], signal?: AbortSignal, userId?: string, gameId?: number): ReadableStream<Uint8Array> {
+    const events = answerEvents(messages, signal, userId, gameId);
     const encoder = new TextEncoder();
 
     return new ReadableStream({
