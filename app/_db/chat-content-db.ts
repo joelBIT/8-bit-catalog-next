@@ -52,6 +52,12 @@ const content = sql`
     from ${timelineEventsTable}
 `;
 
+/** All searchable texts, for correcting the spelling of search words. */
+export async function getSearchableTexts(): Promise<string[]> {
+    const rows = await databaseClient.execute<{ searched: string }>(sql`select searched from (${content}) as content`);
+    return [...rows].map(row => row.searched);
+}
+
 /**
  * The passages that best match any of the words, optionally from one source only. Without words the newest are returned,
  * which is only meaningful for news, so news is then the default source. Long texts are cut down to the parts that match.

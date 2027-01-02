@@ -29,7 +29,7 @@ export function correctSpelling(text: string, titles: string[]): string | null {
 
     let changed = false;
     const corrected = wordsIn(text).map(word => {
-        const allowed = word.length >= 8 ? 2 : word.length >= 4 ? 1 : 0;
+        const allowed = word.length >= 7 ? 2 : word.length >= 4 ? 1 : 0;
         if (allowed === 0 || counts.has(word)) {
             return word;
         }

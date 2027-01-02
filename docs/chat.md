@@ -23,13 +23,15 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 
 | Tool | Returns | Available to |
 | --- | --- | --- |
-| `searchGames` | Up to 5 games matching filters or words in the description | Everyone |
+| `searchGames` | The number of games matching filters or words in the description, and up to 5 of them | Everyone |
 | `getGame` | One game with its full description | Everyone |
 | `searchContent` | Up to 4 passages from the FAQ, articles, news and timeline | Everyone |
 | `recommendFromCollection` | The user's collection and up to 5 similar games that are not in it | Signed-in users |
 
 - Searches use SQL filters and Postgres full-text search. A passage or description matches if it contains any of the words searched for, in English.
-- If a game search finds nothing, misspelled words are corrected against the words in the game titles and the search is repeated (`spelling.ts`).
+- Titles are matched without punctuation and spaces, with the words in any order: "pacman" finds "Pac-Man".
+- When asked for more games, the model repeats the search and skips those already listed.
+- If a search finds nothing, misspelled words are corrected against the words in the titles, publishers, developers or texts, and the search is repeated (`spelling.ts`).
 - Without search words, `searchContent` returns the latest news unless a source is given.
 - Recommendations are games in the user's two most collected categories or by their two most collected developers. Equal matches are ordered by rating and then title.
 - Text written directly into pages, and not stored in the database, cannot be searched.
@@ -43,7 +45,7 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 | [request.ts](../app/_chat/request.ts) | Validates and trims the conversation |
 | [answer.ts](../app/_chat/answer.ts) | Instructions, tools, model call and streaming |
 | [recommendations.ts](../app/_chat/recommendations.ts) | Works out what the user collects |
-| [spelling.ts](../app/_chat/spelling.ts) | Corrects misspelled words in game searches |
+| [spelling.ts](../app/_chat/spelling.ts) | Corrects misspelled search words |
 | [types.ts](../app/_chat/types.ts) | Types shared by the browser and the server |
 | [chat-search-db.ts](../app/_db/chat-search-db.ts) | Game queries |
 | [chat-content-db.ts](../app/_db/chat-content-db.ts) | Text queries |

@@ -7,7 +7,8 @@ describe('correctSpelling', () => {
     it.each([
         ['maroi', 'mario'],
         ['super maro bros', 'super mario bros'],
-        ['Casltevania', 'castlevania']
+        ['Casltevania', 'castlevania'],
+        ['castlevanai', 'castlevania']
     ])('corrects %s', (text, expected) => {
         expect(correctSpelling(text, titles)).toBe(expected);
     });

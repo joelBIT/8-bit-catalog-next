@@ -5,10 +5,11 @@ import { APICallError, isStepCount, RetryError, streamText, tool } from 'ai';
 import { z } from 'zod';
 import { recommendFromCollection } from './recommendations';
 import { correctSpelling } from './spelling';
-import { CONTENT_SOURCES, searchContent } from '../_db/chat-content-db';
+import { CONTENT_SOURCES, getSearchableTexts, searchContent } from '../_db/chat-content-db';
+import type { ContentSource, Passage } from '../_db/chat-content-db';
 import { getGameDetails, searchGames } from '../_db/chat-search-db';
-import type { GameFilters, GameResult } from '../_db/chat-search-db';
-import { getAllCategories, getAllTitles } from '../_db/games-db';
+import type { GameFilters, GameSearch } from '../_db/chat-search-db';
+import { getAllCategories, getAllDevelopers, getAllPublishers, getAllTitles } from '../_db/games-db';
 import type { ChatEvent, ChatMessage, ChatSource } from './types';
 
 const DEFAULT_MODEL = 'openai/gpt-oss-120b';
@@ -31,35 +32,53 @@ function instructions(categories: string[], signedIn: boolean): string {
             : 'The visitor is not signed in, so you cannot see their collection. If they ask for recommendations based on it, say that they need to log in, or ask which games they like.',
         'Only discuss the NES, its games and this website. Politely decline other requests.',
         'Answer briefly, in plain text without markdown, and at most 5 games at a time.',
-        `Game categories in the catalog: ${categories.join(', ')}.`
+        'When asked how many games there are, search and answer with the total, not the number of games returned. For a series, such as Mario games, search by title only.',
+        'When asked for more games or "the others", find in the conversation what was asked about, search again with those same fields and set offset to the number of games already listed, which is 0 if only a count was given.',
+        'When you list game titles and the total is higher than the number listed, say how many more there are. A count alone lists no games.',
+        `Game categories in the catalog: ${categories.join(', ')}.`,
+        'The categories are broad. A genre that is not among them, such as platform games, is found by searching the description words, not by category.'
     ].join('\n');
 }
 
-/** Searches again with corrected spelling if the title or the words searched for gave no games. */
-async function searchWithCorrection(filters: GameFilters): Promise<GameResult[]> {
-    const games = await searchGames(filters);
-    if (games.length > 0 || !(filters.title || filters.keywords)) {
-        return games;
+/** Searches again with corrected spelling if nothing was found. */
+async function searchWithCorrection(filters: GameFilters): Promise<GameSearch> {
+    const result = await searchGames(filters);
+    if (result.total > 0) {
+        return result;
     }
 
-    const titles = await getAllTitles();
-    const title = filters.title ? correctSpelling(filters.title, titles) : null;
-    const keywords = filters.keywords ? correctSpelling(filters.keywords, titles) : null;
-    if (!title && !keywords) {
-        return games;
+    // Each field is corrected against the words that occur in that kind of name
+    const fields = { title: getAllTitles, keywords: getAllTitles, publisher: getAllPublishers, developer: getAllDevelopers };
+    const corrections: Partial<Record<keyof typeof fields, string>> = {};
+    for (const [field, getNames] of Object.entries(fields) as [keyof typeof fields, () => Promise<string[]>][]) {
+        const value = filters[field];
+        const corrected = value ? correctSpelling(value, await getNames()) : null;
+        if (corrected) {
+            corrections[field] = corrected;
+        }
     }
 
-    return searchGames({ ...filters, title: title ?? filters.title, keywords: keywords ?? filters.keywords });
+    return Object.keys(corrections).length > 0 ? searchGames({ ...filters, ...corrections }) : result;
+}
+
+async function searchContentWithCorrection(query: string, source?: ContentSource): Promise<Passage[]> {
+    const passages = await searchContent(query, source);
+    if (passages.length > 0 || !query) {
+        return passages;
+    }
+
+    const corrected = correctSpelling(query, await getSearchableTexts());
+    return corrected ? searchContent(corrected, source) : passages;
 }
 
 const year = z.number().int().min(1970).max(2100);
 
 const publicTools = {
     searchGames: tool({
-        description: 'Search the game catalog. All fields are optional and are combined with AND. Returns up to 5 games.',
+        description: 'Search the game catalog. All fields are optional and are combined with AND. Returns the total number of matching games and up to 5 of them.',
         inputSchema: z.object({
-            title: z.string().max(100).nullish().describe('Part of the title'),
-            keywords: z.string().max(200).nullish().describe('English words about the theme or gameplay, matched against descriptions'),
+            title: z.string().max(100).nullish().describe('The name of a game or series, or part of it. Always use this field for names, such as mario or zelda'),
+            keywords: z.string().max(200).nullish().describe('English words about the theme or gameplay, matched against descriptions. Never the name of a game or series'),
             category: z.string().max(100).nullish(),
             publisher: z.string().max(100).nullish(),
             developer: z.string().max(100).nullish(),
@@ -67,7 +86,8 @@ const publicTools = {
             releasedFrom: year.nullish(),
             releasedTo: year.nullish(),
             playableOnly: z.boolean().nullish().describe('Only games that can be played from the website'),
-            sortBy: z.enum(['relevance', 'rating', 'title', 'releaseDate']).nullish()
+            sortBy: z.enum(['relevance', 'rating', 'title', 'releaseDate']).nullish(),
+            offset: z.number().int().min(0).max(2000).nullish().describe('Number of matching games to skip, for the ones after those already listed')
         }),
         // Models often send null for the fields they do not use
         execute: async input => searchWithCorrection(Object.fromEntries(Object.entries(input).filter(([, value]) => value != null)))
@@ -83,7 +103,7 @@ const publicTools = {
             query: z.string().max(200).nullish().describe('English words to search for. Leave out to get the latest news'),
             source: z.enum(CONTENT_SOURCES).nullish()
         }),
-        execute: async ({ query, source }) => searchContent(query ?? '', source ?? undefined)
+        execute: async ({ query, source }) => searchContentWithCorrection(query ?? '', source ?? undefined)
     })
 };
 
@@ -110,8 +130,8 @@ function isQuotaError(error: unknown): boolean {
 
 /** The games in a tool result, for the links under the answer. */
 function gamesIn(output: unknown): { id: number; title: string }[] {
-    const { recommendations = [] } = (output ?? {}) as { recommendations?: unknown[] };
-    return [output, recommendations].flat().flatMap(item => {
+    const { games = [], recommendations = [] } = (output ?? {}) as { games?: unknown[]; recommendations?: unknown[] };
+    return [output, games, recommendations].flat().flatMap(item => {
         const game = item as { id?: unknown; title?: unknown };
         return typeof game?.id === 'number' && typeof game.title === 'string' ? [{ id: game.id, title: game.title }] : [];
     });

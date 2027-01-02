@@ -21,6 +21,14 @@ export type GameFilters = {
     releasedTo?: number;
     playableOnly?: boolean;
     sortBy?: 'relevance' | 'rating' | 'title' | 'releaseDate';
+    /** The number of matching games to skip, to get the ones after those already shown. */
+    offset?: number;
+};
+
+export type GameSearch = {
+    /** The number of games that match, of which at most MAX_SEARCH_RESULTS are returned. */
+    total: number;
+    games: GameResult[];
 };
 
 export type GameResult = {
@@ -40,6 +48,23 @@ export type GameResult = {
 /** Escapes the characters that are wildcards in LIKE patterns. */
 function containing(value: string): string {
     return `%${value.replace(/[\\%_]/g, '\\$&')}%`;
+}
+
+/**
+ * The words of a title as typed by a visitor. Each is looked for in the title without spaces and punctuation, so that
+ * "pacman" finds "Pac-Man" and the words can be in any order.
+ */
+export function titleWords(text: string): string[] {
+    const words = (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(word => word === 'brothers' ? 'bros' : word);
+    const withoutArticles = words.filter(word => word !== 'the');
+    return withoutArticles.length > 0 ? withoutArticles : words;
+}
+
+/** Matches nothing if the text has no words, since an empty list of conditions would match every game. */
+function titleMatches(text: string): SQL {
+    const compact = sql`regexp_replace(lower(${gamesTable.title}), '[^[:alnum:]]', '', 'g')`;
+    const conditions = titleWords(text).map(word => sql`${compact} like ${containing(word)}`);
+    return and(...conditions) ?? sql`false`;
 }
 
 /**
@@ -72,6 +97,12 @@ function toResult(row: Row): GameResult {
     return { ...row, rating: row.rating === null ? null : Math.round(Number(row.rating) * 10) / 10 };
 }
 
+function withoutTotal<T extends Row & { total: number }>(row: T): Row {
+    const game: Row & { total?: number } = { ...row };
+    delete game.total;
+    return game;
+}
+
 function toShortResult(row: Row): GameResult {
     const result = toResult(row);
     const { description } = result;
@@ -81,13 +112,13 @@ function toShortResult(row: Row): GameResult {
     };
 }
 
-export async function searchGames(filters: GameFilters): Promise<GameResult[]> {
+export async function searchGames(filters: GameFilters): Promise<GameSearch> {
     const words = anyWordQuery(filters.keywords ?? '');
     const document = sql`to_tsvector('english', ${gamesTable.title} || ' ' || ${gamesTable.description})`;
     const query = sql`websearch_to_tsquery('english', ${words})`;
 
     const conditions: (SQL | undefined)[] = [
-        filters.title ? ilike(gamesTable.title, containing(filters.title)) : undefined,
+        filters.title ? titleMatches(filters.title) : undefined,
         words ? sql`${document} @@ ${query}` : undefined,
         filters.category ? ilike(gamesTable.category, containing(filters.category)) : undefined,
         filters.publisher ? ilike(gamesTable.publisher, containing(filters.publisher)) : undefined,
@@ -98,7 +129,9 @@ export async function searchGames(filters: GameFilters): Promise<GameResult[]> {
         filters.playableOnly ? eq(gamesTable.rom, true) : undefined
     ];
 
-    const sortBy = filters.sortBy ?? (words ? 'relevance' : 'rating');
+    // Searches by name are listed by title. The model does not always repeat the order when it asks for the next games,
+    // and games would then be skipped or listed twice
+    const sortBy = filters.sortBy ?? (words ? 'relevance' : filters.title ? 'title' : 'rating');
     const order = {
         relevance: words ? [sql`ts_rank(${document}, ${query}) desc`] : [],
         rating: [sql`${ratingColumn} desc nulls last`, desc(count(reviewsTable.id))],
@@ -106,16 +139,22 @@ export async function searchGames(filters: GameFilters): Promise<GameResult[]> {
         releaseDate: [asc(gamesTable.releaseDate)]
     }[sortBy];
 
-    const rows = await databaseClient
-        .select(columns)
+    const page = (offset: number) => databaseClient
+        // The window function counts all matching games, not only those within the limit
+        .select({ ...columns, total: sql<number>`count(*) over ()`.mapWith(Number) })
         .from(gamesTable)
         .leftJoin(reviewsTable, eq(reviewsTable.gameId, gamesTable.id))
         .where(and(...conditions))
         .groupBy(gamesTable.id)
-        .orderBy(...order, asc(gamesTable.title))
-        .limit(MAX_SEARCH_RESULTS);
+        .orderBy(...order, asc(gamesTable.title), asc(gamesTable.id))
+        .limit(MAX_SEARCH_RESULTS)
+        .offset(offset);
 
-    return rows.map(toShortResult);
+    const rows = await page(filters.offset ?? 0);
+    // An offset past the last game gives no rows, and then the total has to be asked for separately
+    const total = rows[0]?.total ?? (filters.offset ? (await page(0))[0]?.total ?? 0 : 0);
+
+    return { total, games: rows.map(withoutTotal).map(toShortResult) };
 }
 
 /**
