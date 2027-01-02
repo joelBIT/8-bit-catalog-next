@@ -29,7 +29,7 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 | `recommendFromCollection` | The user's collection and up to 5 similar games that are not in it | Signed-in users |
 
 - Searches use SQL filters and Postgres full-text search. A passage or description matches if it contains any of the words searched for, in English.
-- Titles are matched without punctuation and spaces, with the words in any order: "pacman" finds "Pac-Man".
+- Titles are matched without punctuation and spaces, with the words in any order: "pacman" finds "Pac-Man" and "Double Dragon II" finds "Double Dragon 2". The model is told to write out abbreviations such as TMNT.
 - When asked for more games, the model repeats the search and skips those already listed.
 - If a search finds nothing, misspelled words are corrected against the words in the titles, publishers, developers or texts, and the search is repeated (`spelling.ts`).
 - Without search words, `searchContent` returns the latest news unless a source is given.

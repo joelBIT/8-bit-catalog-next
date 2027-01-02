@@ -21,6 +21,11 @@ function mentionedGames({ content, games = [] }: Entry): ChatGame[] {
         text.includes(game.title.toLowerCase()) && games.findIndex(other => other.id === game.id) === index);
 }
 
+/** The model is told to answer in plain text, but sometimes still marks words as bold, which would show as asterisks. */
+function plainText({ role, content }: Entry): string {
+    return role === "assistant" ? content.replaceAll("**", "") : content;
+}
+
 /** A button in the corner that opens a chat about the NES, the games in the catalog and the site. The conversation is not saved. */
 export function ChatWidget(): ReactElement {
     const [isOpen, setIsOpen] = useState<boolean>(false);
@@ -130,7 +135,7 @@ export function ChatWidget(): ReactElement {
                 </p>
                 {entries.map((entry, index) =>
                     <div key={index} className={`chat__message chat__message--${entry.role}${entry.failed ? " chat__message--failed" : ""}`}>
-                        <p>{entry.content || "Searching…"}</p>
+                        <p>{plainText(entry) || "Searching…"}</p>
                         {entry.failed && <Link href={URL_SEARCH_PAGE} className="chat__link">Go to search</Link>}
                         {mentionedGames(entry).length > 0 &&
                             <ul className="chat__games">

@@ -19,6 +19,10 @@ describe('titleWords', () => {
         expect(titleWords('The Super Mario Brothers!')).toEqual(['super', 'mario', 'bros']);
     });
 
+    it('writes roman numerals as digits', () => {
+        expect(titleWords('Double Dragon II')).toEqual(['double', 'dragon', '2']);
+    });
+
     it('keeps "the" when there is nothing else', () => {
         expect(titleWords('the')).toEqual(['the']);
     });

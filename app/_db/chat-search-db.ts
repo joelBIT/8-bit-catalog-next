@@ -50,12 +50,15 @@ function containing(value: string): string {
     return `%${value.replace(/[\\%_]/g, '\\$&')}%`;
 }
 
+/** Sequels are numbered with digits in the catalog. "v" and "x" are left out, since they are also used as letters. */
+const ROMAN_NUMERALS: Record<string, string> = { ii: '2', iii: '3', iv: '4', vi: '6', vii: '7', viii: '8', ix: '9' };
+
 /**
  * The words of a title as typed by a visitor. Each is looked for in the title without spaces and punctuation, so that
  * "pacman" finds "Pac-Man" and the words can be in any order.
  */
 export function titleWords(text: string): string[] {
-    const words = (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(word => word === 'brothers' ? 'bros' : word);
+    const words = (text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? []).map(word => word === 'brothers' ? 'bros' : ROMAN_NUMERALS[word] ?? word);
     const withoutArticles = words.filter(word => word !== 'the');
     return withoutArticles.length > 0 ? withoutArticles : words;
 }

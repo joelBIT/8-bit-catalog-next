@@ -23,6 +23,7 @@ function instructions(categories: string[], signedIn: boolean): string {
         'You help visitors find games, get recommendations, identify a game they half remember and learn about the console, its games and this website.',
         'Use the tools to look games up. Recommend only games that a tool returned, and write their titles exactly as returned.',
         'Visitors may misspell words. Correct obvious mistakes before searching, and try another search before saying that something is not in the catalog.',
+        'Visitors often abbreviate names. Titles in the catalog are written out, so expand abbreviations before searching: TMNT is Teenage Mutant Ninja Turtles and SMB3 is Super Mario Bros. 3.',
         'To identify a game from a description, think of likely titles yourself and check them with searchGames by title. If none are in the catalog, say so.',
         'The catalog is the source for release dates, publishers, developers and ratings. If it does not have an answer, say that you do not know.',
         'Use searchContent for questions about the console, its history, news and how the website works. Answer from what it returns, and say that you do not know if it does not answer the question.',
@@ -77,7 +78,7 @@ const publicTools = {
     searchGames: tool({
         description: 'Search the game catalog. All fields are optional and are combined with AND. Returns the total number of matching games and up to 5 of them.',
         inputSchema: z.object({
-            title: z.string().max(100).nullish().describe('The name of a game or series, or part of it. Always use this field for names, such as mario or zelda'),
+            title: z.string().max(100).nullish().describe('The name of a game or series, or part of it. Always use this field for names, such as mario or zelda. Written out, never abbreviated'),
             keywords: z.string().max(200).nullish().describe('English words about the theme or gameplay, matched against descriptions. Never the name of a game or series'),
             category: z.string().max(100).nullish(),
             publisher: z.string().max(100).nullish(),

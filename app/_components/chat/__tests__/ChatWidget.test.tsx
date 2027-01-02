@@ -38,6 +38,17 @@ describe('ChatWidget', () => {
         expect(screen.queryByRole('link', { name: 'Tetris' })).not.toBeInTheDocument();
     });
 
+    it('removes the asterisks of bold text, also when they arrive in separate pieces', async () => {
+        global.fetch = jest.fn().mockResolvedValue(streamed(
+            '{"type":"text","text":"Yes: *"}\n{"type":"text","text":"*Contra**."}\n'
+        ));
+        render(<ChatWidget />);
+
+        ask('Do you have Contra?');
+
+        expect(await screen.findByText('Yes: Contra.')).toBeInTheDocument();
+    });
+
     it('links the pages that the answer comes from', async () => {
         global.fetch = jest.fn().mockResolvedValue(streamed(
             '{"type":"sources","sources":[{"title":"The PPU","href":"/articles/1"}]}\n{"type":"text","text":"It draws the picture."}\n'
