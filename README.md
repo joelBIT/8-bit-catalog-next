@@ -72,9 +72,9 @@ Tests are in `__tests__` folders next to the code they cover.
 
 ## Chat
 
-The chat uses a model on [Groq](https://console.groq.com) that searches the game catalog (`app/_db/chat-search-db.ts`) and the FAQ, articles, news and timeline (`app/_db/chat-content-db.ts`).
+The chat uses a model on [Groq](https://console.groq.com) that searches the database through a few functions. It is shown only when `GROQ_API_KEY` is set.
 
-For signed-in users, the chat can also recommend games from their collection. The titles in the collection are then sent to Groq, but nothing that identifies the user.
+See [How the chat works](docs/chat.md) for the implementation, configuration, limits and privacy.
 
 ## Screenshots
 
