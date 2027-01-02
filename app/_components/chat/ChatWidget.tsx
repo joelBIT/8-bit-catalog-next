@@ -9,6 +9,8 @@ import { MAX_QUESTION_LENGTH, SILENCE_TIMEOUT_MS, TIMEOUT_MESSAGE } from "@/app/
 import { URL_GAME_PAGE, URL_SEARCH_PAGE } from "@/app/_utils/utils";
 import { useIsAuthenticated } from "@/app/_auth/client-functions";
 
+import { useVisibleArea } from "./useVisibleArea";
+
 import "./ChatWidget.css";
 
 type Entry = ChatMessage & { games?: ChatGame[]; sources?: ChatSource[]; error?: string };
@@ -56,6 +58,7 @@ export function ChatWidget(): ReactElement {
     const isSignedIn = useIsAuthenticated();
     const gamePage = usePathname()?.match(new RegExp(`^${URL_GAME_PAGE}/(\\d+)$`));
     const gameId = gamePage ? Number(gamePage[1]) : undefined;
+    const visibleArea = useVisibleArea(isOpen);
     const [wasSignedIn, setWasSignedIn] = useState<boolean>(isSignedIn);
 
     // Answers can describe the user's collection, so they are removed when the user signs out
@@ -70,7 +73,7 @@ export function ChatWidget(): ReactElement {
         if (followRef.current) {
             logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight });
         }
-    }, [entries, isOpen]);
+    }, [entries, isOpen, visibleArea]);          // the end stays in view when the keyboard shrinks the chat
 
     function updateAnswer(change: (answer: Entry) => Entry): void {
         // There is nothing to update if the conversation has been cleared
@@ -162,7 +165,7 @@ export function ChatWidget(): ReactElement {
     }
 
     return (
-        <section className="chat" aria-label="Game chat" onKeyDown={event => event.key === "Escape" && setIsOpen(false)}>
+        <section className="chat" style={visibleArea} aria-label="Game chat" onKeyDown={event => event.key === "Escape" && setIsOpen(false)}>
             {/* Not a header element, since the styles of the site's header would move it */}
             <div className="chat__header">
                 <h2 className="chat__title">Game chat</h2>

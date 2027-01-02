@@ -25,6 +25,7 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 - The server gives an answer 30 seconds. The browser gives up after 35 seconds without receiving anything.
 - The conversation follows new text only while it is scrolled to the end.
 - On small screens the text field is not focused when the chat opens, so the keyboard does not cover the example questions.
+- The chat moves and shrinks to stay above a phone's keyboard (`useVisibleArea.ts`).
 - Example questions are shown until the first question is asked. They differ on a game page and for signed-in users.
 - On a game page, "this game" means the one shown. The browser sends only its id, and the title is looked up on the server.
 - On screens at most 700 pixels wide, following a link closes the chat. The conversation is still there when it is opened again.

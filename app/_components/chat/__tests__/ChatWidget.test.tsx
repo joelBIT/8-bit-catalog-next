@@ -32,6 +32,23 @@ describe('ChatWidget', () => {
         window.matchMedia = jest.fn().mockReturnValue({ matches: false });
     });
 
+    it('moves above the keyboard of a phone', () => {
+        const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
+        Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });
+        render(<ChatWidget />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open the game chat' }));
+
+        act(() => {
+            viewport.height = window.innerHeight - 300;
+            viewport.dispatchEvent(new Event('resize'));
+        });
+
+        const chat = screen.getByRole('region', { name: 'Game chat' });
+        expect(chat.style.getPropertyValue('--covered-height')).toBe('300px');
+        expect(chat.style.getPropertyValue('--visible-height')).toBe(`${window.innerHeight - 300}px`);
+        Object.defineProperty(window, 'visualViewport', { value: undefined, configurable: true });
+    });
+
     it('keeps what was answered when an error follows', async () => {
         global.fetch = jest.fn().mockResolvedValue(streamed('{"type":"text","text":"Try Contra"}\n{"type":"error","message":"Limit reached"}\n'));
         render(<ChatWidget />);

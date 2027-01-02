@@ -23,12 +23,12 @@
 .chat {
     position: fixed;
     right: 1rem;
-    bottom: 1rem;
+    bottom: calc(1rem + var(--covered-height, 0px));          /* above a phone's keyboard */
     z-index: 20;
     display: flex;
     flex-direction: column;
     width: min(24rem, calc(100vw - 2rem));
-    height: min(34rem, calc(100dvh - 2rem));
+    height: min(34rem, calc(var(--visible-height, 100dvh) - 2rem));
     border: 2px solid var(--color-white);
     border-radius: .75rem;
     overflow: hidden;                   /* keeps the scrollbar inside the rounded corners */
