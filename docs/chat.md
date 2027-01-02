@@ -26,6 +26,7 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 - The conversation follows new text only while it is scrolled to the end.
 - On small screens the text field is not focused when the chat opens, so the keyboard does not cover the example questions.
 - The chat moves and shrinks to stay above a phone's keyboard (`useVisibleArea.ts`).
+- Focus returns to the chat button when the chat is closed, and the line above the text field is highlighted while the field has focus.
 - Example questions are shown until the first question is asked. They differ on a game page and for signed-in users.
 - On a game page, "this game" means the one shown. The browser sends only its id, and the title is looked up on the server.
 - On screens at most 700 pixels wide, following a link closes the chat. The conversation is still there when it is opened again.
@@ -75,6 +76,7 @@ The tool loop and streaming use the [AI SDK](https://ai-sdk.dev) (`ai` and `@ai-
 ## Limits and safeguards
 
 - **Rate limits:** 10 questions an hour per IP address and 100 a day for all visitors together, set in `route.ts`. Groq has its own limits for each model, which can be reached sooner.
+- **Failed questions:** a question that gets no complete answer is not counted against the visitor's hourly limit. It still counts towards the daily total.
 - **Backup model:** if the first model's quota is used up, or Groq has a server error, the backup model answers instead, unless part of the answer has already been sent. If both fail, the user is pointed to the search page.
 - **Size:** a question can be at most 500 characters. Results are kept short to save tokens.
 - **Privacy:** the user id comes only from the session, never from the model or the browser. Messages are sent to Groq, and so are collection titles, categories and developers when a user asks for recommendations from their collection. The user's id, name and email address are not added. The conversation is removed from the widget when the user signs out.

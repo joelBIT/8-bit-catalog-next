@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { auth } from '@/app/auth';
 import { QUOTA_MESSAGE, streamAnswer, FAILURE_MESSAGE } from '@/app/_chat/answer';
+import { removeLatestAuthAttempt } from '@/app/_db/auth-attempts-db';
 import { readGameId, readMessages } from '@/app/_chat/request';
 import type { RateLimit } from '@/app/_utils/rate-limit';
 import { getClientIp, isRateLimited } from '@/app/_utils/rate-limit';
@@ -41,8 +42,9 @@ export async function POST(request: Request): Promise<Response> {
         return failure('Invalid request', 400);
     }
 
+    let ip: string | null = null;
     try {
-        const ip = await getClientIp();
+        ip = await getClientIp();
         const limits: RateLimit[] = [{ key: 'all', max: MAX_QUESTIONS_PER_DAY, windowMs: 24 * HOUR_MS }];
         if (ip) {
             limits.push({ key: `ip:${ip}`, max: MAX_QUESTIONS_PER_IP_PER_HOUR, windowMs: HOUR_MS });
@@ -55,7 +57,16 @@ export async function POST(request: Request): Promise<Response> {
         return failure(FAILURE_MESSAGE, 500);
     }
 
-    return new Response(streamAnswer(messages, request.signal, await getUserId(), readGameId(body)), {
+    const answer = streamAnswer(messages, {
+        signal: request.signal,
+        userId: await getUserId(),
+        gameId: readGameId(body),
+        // A failed question is not counted against the visitor. It stays in the count for everyone, which is what
+        // stops someone who can make questions fail from asking without end
+        onFailure: ip ? () => removeLatestAuthAttempt('chat', `ip:${ip}`) : undefined
+    });
+
+    return new Response(answer, {
         headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8', 'Cache-Control': 'no-store' }
     });
 }

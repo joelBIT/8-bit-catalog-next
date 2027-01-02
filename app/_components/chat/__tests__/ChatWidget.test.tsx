@@ -32,6 +32,29 @@ describe('ChatWidget', () => {
         window.matchMedia = jest.fn().mockReturnValue({ matches: false });
     });
 
+    it.each(['button', 'Escape'])('returns focus to the chat button when closed with %s', how => {
+        render(<ChatWidget />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open the game chat' }));
+
+        if (how === 'Escape') {
+            fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Escape' });
+        } else {
+            fireEvent.click(screen.getByRole('button', { name: 'Close the game chat' }));
+        }
+
+        expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open the game chat' }));
+    });
+
+    it('moves focus to the text field when a starter question is chosen', () => {
+        global.fetch = jest.fn().mockReturnValue(new Promise(() => {}));
+        render(<ChatWidget />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open the game chat' }));
+
+        fireEvent.click(screen.getByRole('button', { name: 'Recommend a two-player game' }));
+
+        expect(document.activeElement).toBe(screen.getByRole('textbox'));
+    });
+
     it('moves above the keyboard of a phone', () => {
         const viewport = Object.assign(new EventTarget(), { height: window.innerHeight, offsetTop: 0, scale: 1 });
         Object.defineProperty(window, 'visualViewport', { value: viewport, configurable: true });

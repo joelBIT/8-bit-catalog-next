@@ -54,6 +54,9 @@ export function ChatWidget(): ReactElement {
     const [question, setQuestion] = useState<string>("");
     const [isWaiting, setIsWaiting] = useState<boolean>(false);
     const logRef = useRef<HTMLDivElement>(null);
+    const toggleRef = useRef<HTMLButtonElement>(null);
+    const inputRef = useRef<HTMLInputElement>(null);
+    const returnFocusRef = useRef<boolean>(false);
     const followRef = useRef<boolean>(true);          // false while the user has scrolled up to read
     const isSignedIn = useIsAuthenticated();
     const gamePage = usePathname()?.match(new RegExp(`^${URL_GAME_PAGE}/(\\d+)$`));
@@ -74,6 +77,19 @@ export function ChatWidget(): ReactElement {
             logRef.current?.scrollTo?.({ top: logRef.current.scrollHeight });
         }
     }, [entries, isOpen, visibleArea]);          // the end stays in view when the keyboard shrinks the chat
+
+    // The button that opens the chat only exists while it is closed, so it gets focus after it has appeared
+    useEffect(() => {
+        if (!isOpen && returnFocusRef.current) {
+            returnFocusRef.current = false;
+            toggleRef.current?.focus();
+        }
+    }, [isOpen]);
+
+    function close(): void {
+        returnFocusRef.current = true;
+        setIsOpen(false);
+    }
 
     function updateAnswer(change: (answer: Entry) => Entry): void {
         // There is nothing to update if the conversation has been cleared
@@ -117,6 +133,10 @@ export function ChatWidget(): ReactElement {
         setQuestion("");
         setIsWaiting(true);
         followRef.current = true;
+        // The button that was pressed is removed or disabled. On phones, focusing the field would open the keyboard
+        if (!isSmallScreen()) {
+            inputRef.current?.focus();
+        }
 
         // Gives up if nothing arrives for a while, so that a stalled request cannot lock the chat
         const controller = new AbortController();
@@ -158,18 +178,24 @@ export function ChatWidget(): ReactElement {
 
     if (!isOpen) {
         return (
-            <button type="button" className="chat-toggle" onClick={() => { followRef.current = true; setIsOpen(true); }} aria-label="Open the game chat">
+            <button type="button" className="chat-toggle" ref={toggleRef} onClick={() => { followRef.current = true; setIsOpen(true); }} aria-label="Open the game chat">
                 <span className="material-symbols-outlined" aria-hidden="true">forum</span>
             </button>
         );
     }
 
     return (
-        <section className="chat" style={visibleArea} aria-label="Game chat" onKeyDown={event => event.key === "Escape" && setIsOpen(false)}>
+        <section className="chat" style={visibleArea} aria-label="Game chat" onKeyDown={event => event.key === "Escape" && close()}>
             {/* Not a header element, since the styles of the site's header would move it */}
             <div className="chat__header">
                 <h2 className="chat__title">Game chat</h2>
-                <button type="button" className="chat__close" onClick={() => setIsOpen(false)} aria-label="Close the game chat">
+                <button
+                    type="button"
+                    className="chat__close"
+                    onClick={close}
+                    aria-label="Close the game chat"
+                    autoFocus={isSmallScreen()}         // keeps focus in the chat without opening the keyboard
+                >
                     <span className="material-symbols-outlined" aria-hidden="true">close</span>
                 </button>
             </div>
@@ -215,6 +241,7 @@ export function ChatWidget(): ReactElement {
 
             <form className="chat__form" onSubmit={submitQuestion}>
                 <input
+                    ref={inputRef}
                     className="chat__input"
                     value={question}
                     onChange={event => setQuestion(event.target.value)}

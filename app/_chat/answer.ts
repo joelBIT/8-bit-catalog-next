@@ -205,8 +205,18 @@ async function* modelEvents(model: string, retries: number, { system, messages, 
 
 const hasText = (event: ChatEvent): boolean => event.type === 'text' && event.text.trim() !== '';
 
-async function* answerEvents(messages: ChatMessage[], signal?: AbortSignal, userId?: string, gameId?: number): AsyncGenerator<ChatEvent> {
+type AnswerOptions = {
+    /** Aborted when the visitor leaves. */
+    signal?: AbortSignal;
+    userId?: string;
+    gameId?: number;
+    /** Called when the visitor gets no complete answer through no choice of their own. */
+    onFailure?: () => Promise<void>;
+};
+
+async function* answerEvents(messages: ChatMessage[], { signal, userId, gameId, onFailure }: AnswerOptions): AsyncGenerator<ChatEvent> {
     let answered = false;
+    let failure: string | undefined;
     const deadline = AbortSignal.timeout(ANSWER_TIMEOUT_MS);
 
     try {
@@ -223,18 +233,25 @@ async function* answerEvents(messages: ChatMessage[], signal?: AbortSignal, user
         }
 
         if (!answered) {
-            yield { type: 'error', message: 'I could not find an answer. Try asking in another way.' };
+            failure = 'I could not find an answer. Try asking in another way.';
         }
     } catch (error) {
         console.error(error);
-        const message = deadline.aborted ? TIMEOUT_MESSAGE : isQuotaError(error) ? QUOTA_MESSAGE : FAILURE_MESSAGE;
-        yield { type: 'error', message };
+        failure = deadline.aborted ? TIMEOUT_MESSAGE : isQuotaError(error) ? QUOTA_MESSAGE : FAILURE_MESSAGE;
+    }
+
+    if (failure) {
+        // Someone who leaves before the answer is done has still used the model, so that is not a failure to make up for
+        if (!signal?.aborted) {
+            await onFailure?.().catch(error => console.error(error));
+        }
+        yield { type: 'error', message: failure };
     }
 }
 
 /** Answers the last message of the conversation, as a stream with one JSON object per line. */
-export function streamAnswer(messages: ChatMessage[], signal?: AbortSignal, userId?: string, gameId?: number): ReadableStream<Uint8Array> {
-    const events = answerEvents(messages, signal, userId, gameId);
+export function streamAnswer(messages: ChatMessage[], options: AnswerOptions = {}): ReadableStream<Uint8Array> {
+    const events = answerEvents(messages, options);
     const encoder = new TextEncoder();
 
     return new ReadableStream({
