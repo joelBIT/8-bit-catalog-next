@@ -4,22 +4,25 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { FormEvent, ReactElement} from "react";
 import { useEffect, useRef, useState } from "react";
-import type { ChatEvent, ChatGame, ChatMessage, ChatSource} from "@/app/_chat/types";
+import type { ChatEvent } from "@/app/_chat/types";
 import { MAX_QUESTION_LENGTH, SILENCE_TIMEOUT_MS, TIMEOUT_MESSAGE } from "@/app/_chat/types";
 import { URL_GAME_PAGE, URL_SEARCH_PAGE } from "@/app/_utils/utils";
-import { useIsAuthenticated } from "@/app/_auth/client-functions";
+import { useSessionUserId } from "@/app/_auth/client-functions";
 
+import type { Entry } from "./conversation";
+import { loadConversation, saveConversation } from "./conversation";
 import { mentionedGames } from "./mentionedGames";
 import { useVisibleArea } from "./useVisibleArea";
 
 import "./ChatWidget.css";
 
-type Entry = ChatMessage & { games?: ChatGame[]; sources?: ChatSource[]; error?: string };
-
 const GENERIC_ERROR = "Something went wrong. Try again, or use the search page.";
 
 /** The same width as where the site changes to its mobile layout. The chat then covers most of the screen. */
 const SMALL_SCREEN = "(max-width: 700px)";
+
+/** Why a request was aborted, to tell the visitor's own stop from a timeout. */
+const STOPPED = "stopped";
 
 const isSmallScreen = (): boolean => !!window.matchMedia?.(SMALL_SCREEN).matches;
 
@@ -41,7 +44,7 @@ function plainText({ role, content }: Entry): string {
     return role === "assistant" ? content.replaceAll("**", "") : content;
 }
 
-/** A button in the corner that opens a chat about the NES, the games in the catalog and the site. The conversation is not saved. */
+/** A button in the corner that opens a chat about the NES, the games in the catalog and the site. */
 export function ChatWidget(): ReactElement {
     const [isOpen, setIsOpen] = useState<boolean>(false);
     const [entries, setEntries] = useState<Entry[]>([]);
@@ -50,21 +53,34 @@ export function ChatWidget(): ReactElement {
     const logRef = useRef<HTMLDivElement>(null);
     const toggleRef = useRef<HTMLButtonElement>(null);
     const inputRef = useRef<HTMLInputElement>(null);
+    const closeRef = useRef<HTMLButtonElement>(null);
     const returnFocusRef = useRef<boolean>(false);
     const followRef = useRef<boolean>(true);          // false while the user has scrolled up to read
-    const isSignedIn = useIsAuthenticated();
+    const controllerRef = useRef<AbortController>(null);
+    const userId = useSessionUserId();
+    const isSignedIn = !!userId;
+    const [knownUser, setKnownUser] = useState<string | null | undefined>(undefined);
     const gamePage = usePathname()?.match(new RegExp(`^${URL_GAME_PAGE}/(\\d+)$`));
     const gameId = gamePage ? Number(gamePage[1]) : undefined;
     const visibleArea = useVisibleArea(isOpen);
-    const [wasSignedIn, setWasSignedIn] = useState<boolean>(isSignedIn);
 
-    // Answers can describe the user's collection, so they are removed when the user signs out
-    if (isSignedIn !== wasSignedIn) {
-        setWasSignedIn(isSignedIn);
-        if (!isSignedIn) {
+    // When it is known who the visitor is, the saved conversation is brought back. Answers can describe the user's
+    // collection, so they are removed when the user signs out
+    if (userId !== undefined && userId !== knownUser) {
+        setKnownUser(userId);
+        if (knownUser === undefined) {
+            const saved = loadConversation(userId);
+            setEntries(current => current.length ? current : saved);
+        } else if (knownUser !== null) {
             setEntries([]);
         }
     }
+
+    useEffect(() => {
+        if (knownUser !== undefined) {
+            saveConversation(knownUser, entries);
+        }
+    }, [entries, knownUser]);
 
     useEffect(() => {
         if (followRef.current) {
@@ -115,6 +131,22 @@ export function ChatWidget(): ReactElement {
         void ask(question.trim());
     }
 
+    function stop(): void {
+        controllerRef.current?.abort(STOPPED);
+        // The button disappears. On phones, focusing the field would open the keyboard
+        if (!isSmallScreen()) {
+            inputRef.current?.focus();
+        }
+    }
+
+    function startOver(): void {
+        controllerRef.current?.abort(STOPPED);
+        setEntries([]);
+        followRef.current = true;
+        // The button disappears. On phones, focusing the field would open the keyboard
+        (isSmallScreen() ? closeRef : inputRef).current?.focus();
+    }
+
     async function ask(content: string): Promise<void> {
         if (!content || isWaiting) {
             return;
@@ -123,7 +155,7 @@ export function ChatWidget(): ReactElement {
         // Error messages are not part of the conversation
         const history = [...entries.filter(entry => !entry.error && entry.content), { role: "user" as const, content }]
             .map(({ role, content }) => ({ role, content }));
-        setEntries(current => [...current, { role: "user", content }, { role: "assistant", content: "" }]);
+        setEntries(current => [...current, { role: "user", content }, { role: "assistant", content: "", pending: true }]);
         setQuestion("");
         setIsWaiting(true);
         followRef.current = true;
@@ -134,6 +166,7 @@ export function ChatWidget(): ReactElement {
 
         // Gives up if nothing arrives for a while, so that a stalled request cannot lock the chat
         const controller = new AbortController();
+        controllerRef.current = controller;
         let timer = setTimeout(() => controller.abort(), SILENCE_TIMEOUT_MS);
 
         try {
@@ -163,9 +196,14 @@ export function ChatWidget(): ReactElement {
             }
         } catch (error) {
             console.log(error);
-            showEvent({ type: "error", message: controller.signal.aborted ? TIMEOUT_MESSAGE : GENERIC_ERROR });
+            if (controller.signal.reason === STOPPED) {
+                updateAnswer(answer => ({ ...answer, stopped: true }));
+            } else {
+                showEvent({ type: "error", message: controller.signal.aborted ? TIMEOUT_MESSAGE : GENERIC_ERROR });
+            }
         } finally {
             clearTimeout(timer);
+            updateAnswer(answer => ({ ...answer, pending: false }));
             setIsWaiting(false);
         }
     }
@@ -183,15 +221,23 @@ export function ChatWidget(): ReactElement {
             {/* Not a header element, since the styles of the site's header would move it */}
             <div className="chat__header">
                 <h2 className="chat__title">Game chat</h2>
-                <button
-                    type="button"
-                    className="chat__close"
-                    onClick={close}
-                    aria-label="Close the game chat"
-                    autoFocus={isSmallScreen()}         // keeps focus in the chat without opening the keyboard
-                >
-                    <span className="material-symbols-outlined" aria-hidden="true">close</span>
-                </button>
+                <div className="chat__actions">
+                    {entries.length > 0 &&
+                        <button type="button" className="chat__action" onClick={startOver} aria-label="New conversation" title="New conversation">
+                            <span className="material-symbols-outlined" aria-hidden="true">add_comment</span>
+                        </button>
+                    }
+                    <button
+                        ref={closeRef}
+                        type="button"
+                        className="chat__action"
+                        onClick={close}
+                        aria-label="Close the game chat"
+                        autoFocus={isSmallScreen()}         // keeps focus in the chat without opening the keyboard
+                    >
+                        <span className="material-symbols-outlined" aria-hidden="true">close</span>
+                    </button>
+                </div>
             </div>
 
             <div
@@ -205,6 +251,7 @@ export function ChatWidget(): ReactElement {
                     Ask for a recommendation, describe a game you are trying to remember, or ask about the console. Answers are written by an AI and can be
                     wrong. Your messages are sent to Groq, so do not include personal information.
                     {isSignedIn && " If you ask about your collection, the titles in it are sent too."}
+                    {" The conversation is kept in this browser tab until you close it."}
                 </p>
                 {entries.length === 0 &&
                     <ul className="chat__starters" aria-label="Example questions">
@@ -214,7 +261,9 @@ export function ChatWidget(): ReactElement {
                 }
                 {entries.map((entry, index) =>
                     <div key={index} className={`chat__message chat__message--${entry.role}`}>
-                        {(entry.content || !entry.error) && <p>{plainText(entry) || "Searching…"}</p>}
+                        {entry.content && <p>{plainText(entry)}</p>}
+                        {!entry.content && entry.pending && !entry.error && <p>Searching…</p>}
+                        {entry.stopped && <p className="chat__stopped">Stopped.</p>}
                         {entry.error && <p className="chat__error">{entry.error}</p>}
                         {entry.error && <Link href={URL_SEARCH_PAGE} className="chat__link" onClick={showPage}>Go to search</Link>}
                         {mentionedGames(entry.content, entry.games ?? []).length > 0 &&
@@ -244,7 +293,11 @@ export function ChatWidget(): ReactElement {
                     aria-label="Your question"
                     autoFocus={!isSmallScreen()}       // on phones the keyboard would cover the example questions
                 />
-                <button type="submit" className="chat__send" disabled={isWaiting || !question.trim()}>Send</button>
+                {/* Keys keep these apart, so that a press on Stop cannot turn into a press on Send */}
+                {isWaiting
+                    ? <button key="stop" type="button" className="chat__send" onClick={stop}>Stop</button>
+                    : <button key="send" type="submit" className="chat__send" disabled={!question.trim()}>Send</button>
+                }
             </form>
         </section>
     );

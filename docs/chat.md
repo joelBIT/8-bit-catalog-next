@@ -28,6 +28,9 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 - The chat moves and shrinks to stay above a phone's keyboard (`useVisibleArea.ts`).
 - Focus returns to the chat button when the chat is closed, and the line above the text field is highlighted while the field has focus.
 - A game that was looked up is linked if the answer names it (`mentionedGames.ts`). Punctuation, "the" and Roman numerals make no difference, and a subtitle can be left out if that does not make the name fit several games.
+- An answer can be stopped. What has arrived is kept, and the question still counts towards the limits.
+- The conversation is kept in the browser tab (`sessionStorage`), so it survives a reload and is gone when the tab is closed. One held while signed in is only shown to the same user (`conversation.ts`).
+- The button in the title bar starts a new conversation and removes the saved one.
 - Example questions are shown until the first question is asked. They differ on a game page and for signed-in users.
 - On a game page, "this game" means the one shown. The browser sends only its id, and the title is looked up on the server.
 - On screens at most 700 pixels wide, following a link closes the chat. The conversation is still there when it is opened again.
@@ -80,7 +83,7 @@ The tool loop and streaming use the [AI SDK](https://ai-sdk.dev) (`ai` and `@ai-
 - **Failed questions:** a question that gets no complete answer is not counted against the visitor's hourly limit. It still counts towards the daily total.
 - **Backup model:** if the first model's quota is used up, or Groq has a server error, the backup model answers instead, unless part of the answer has already been sent. If both fail, the user is pointed to the search page.
 - **Size:** a question can be at most 500 characters. Results are kept short to save tokens.
-- **Privacy:** the user id comes only from the session, never from the model or the browser. Messages are sent to Groq, and so are collection titles, categories and developers when a user asks for recommendations from their collection. The user's id, name and email address are not added. The conversation is removed from the widget when the user signs out.
+- **Privacy:** the user id comes only from the session, never from the model or the browser. Messages are sent to Groq, and so are collection titles, categories and developers when a user asks for recommendations from their collection. The user's id, name and email address are not added. The conversation is removed from the browser when the user signs out.
 - **Accuracy:** the model is instructed to recommend only games returned by the tools and to say when it does not know. The code does not enforce this, so answers can be wrong.
 
 ## Changing it

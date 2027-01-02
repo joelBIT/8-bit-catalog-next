@@ -48,12 +48,17 @@
             color: var(--color-real-white);
         }
 
-        & .chat__close {
+        & .chat__actions {
             display: flex;
-            border: none;
-            background: none;
-            color: var(--color-white);
-            cursor: pointer;
+            gap: .75rem;
+
+            & .chat__action {
+                display: flex;
+                border: none;
+                background: none;
+                color: var(--color-white);
+                cursor: pointer;
+            }
         }
     }
 
@@ -130,6 +135,11 @@
         & .chat__message--assistant {
             align-self: flex-start;
             background-color: var(--color-black-light);
+        }
+
+        & .chat__stopped {
+            font-size: .8rem;
+            color: var(--color-text);
         }
 
         & .chat__error {

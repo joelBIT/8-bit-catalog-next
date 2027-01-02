@@ -12,6 +12,14 @@ export function useIsAuthenticated(): boolean {
 }
 
 /**
+ * @returns the id of the signed in user, null when signed out, and undefined while that is not yet known.
+ */
+export function useSessionUserId(): string | null | undefined {
+    const { data: session, isPending } = authClient.useSession();
+    return isPending ? undefined : session?.user.id ?? null;
+}
+
+/**
  * @returns true if the signed in user has the admin role.
  */
 export function useIsAdmin(): boolean {

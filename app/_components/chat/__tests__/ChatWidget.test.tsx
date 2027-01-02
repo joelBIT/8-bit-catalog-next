@@ -8,7 +8,7 @@ Object.assign(global, { TextDecoder, TextEncoder });
 let isSignedIn = false;
 let path = '/';
 jest.mock('next/navigation', () => ({ usePathname: () => path }));
-jest.mock('../../../_auth/client-functions', () => ({ useIsAuthenticated: () => isSignedIn }));
+jest.mock('../../../_auth/client-functions', () => ({ useSessionUserId: () => isSignedIn ? 'user-1' : null }));
 
 /** A response whose body arrives in the given pieces. */
 function streamed(...pieces: string[]) {
@@ -29,6 +29,7 @@ describe('ChatWidget', () => {
     beforeEach(() => {
         isSignedIn = false;
         path = '/';
+        sessionStorage.clear();
         window.matchMedia = jest.fn().mockReturnValue({ matches: false });
     });
 
@@ -202,6 +203,88 @@ describe('ChatWidget', () => {
         rerender(<ChatWidget />);
 
         expect(screen.queryByText('You have Contra.')).not.toBeInTheDocument();
+    });
+
+    it('stops an answer, keeps what arrived and lets a new question be asked', async () => {
+        const chunks = [new TextEncoder().encode('{"type":"text","text":"Try Con"}\n')];
+        global.fetch = jest.fn(async (_url: unknown, init?: RequestInit) => ({
+            ok: true,
+            body: {
+                getReader: () => ({
+                    read: () => chunks.length ? Promise.resolve({ done: false, value: chunks.shift() })
+                        : new Promise((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(new Error('aborted'))))
+                })
+            }
+        }) as unknown as Response);
+        jest.spyOn(console, 'log').mockImplementation(() => {});
+        render(<ChatWidget />);
+        ask('A shooter?');
+        await screen.findByText('Try Con');
+
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Stop' })); });
+
+        expect(screen.getByText('Stopped.')).toBeInTheDocument();
+        expect(screen.getByText('Try Con')).toBeInTheDocument();
+        expect(screen.queryByText('The answer took too long. Try again.')).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
+        expect(global.fetch).toHaveBeenCalledTimes(1);
+    });
+
+    it('starts a new conversation, also while an answer is being written', async () => {
+        global.fetch = jest.fn((_url: unknown, init?: RequestInit) =>
+            new Promise<Response>((_resolve, reject) => init!.signal!.addEventListener('abort', () => reject(new Error('aborted')))));
+        jest.spyOn(console, 'log').mockImplementation(() => {});
+        render(<ChatWidget />);
+        ask('A shooter?');
+
+        await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'New conversation' })); });
+
+        expect(screen.queryByText('A shooter?')).not.toBeInTheDocument();
+        expect(screen.getByRole('list', { name: 'Example questions' })).toBeInTheDocument();
+        expect(screen.queryByRole('button', { name: 'New conversation' })).not.toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Send' })).toBeInTheDocument();
+        expect(sessionStorage.getItem('chat')).toBeNull();
+        expect(document.activeElement).toBe(screen.getByRole('textbox'));
+    });
+
+    it('brings the conversation back after a reload', async () => {
+        global.fetch = jest.fn().mockResolvedValue(streamed('{"type":"text","text":"Try Contra."}\n'));
+        const { unmount } = render(<ChatWidget />);
+        ask('A shooter?');
+        await screen.findByText('Try Contra.');
+        unmount();
+
+        render(<ChatWidget />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open the game chat' }));
+
+        expect(screen.getByText('A shooter?')).toBeInTheDocument();
+        expect(screen.getByText('Try Contra.')).toBeInTheDocument();
+    });
+
+    it('does not wait for an answer that was being written when the page was left', () => {
+        sessionStorage.setItem('chat', JSON.stringify({ owner: null, entries: [{ role: 'assistant', content: '', pending: true }] }));
+
+        render(<ChatWidget />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open the game chat' }));
+
+        expect(screen.getByText('Stopped.')).toBeInTheDocument();
+        expect(screen.queryByText('Searching…')).not.toBeInTheDocument();
+    });
+
+    it.each([
+        ['a guest', null, true, true],
+        ['the same user', 'user-1', true, true],
+        ['another user', 'user-2', true, false],
+        ['a user who has since signed out', 'user-1', false, false]
+    ])('restores the conversation of %s: %s, signed in: %s, shown: %s', (_who, owner, signedIn, shown) => {
+        isSignedIn = signedIn;
+        sessionStorage.setItem('chat', JSON.stringify({ owner, entries: [{ role: 'user', content: 'My collection?' }] }));
+
+        render(<ChatWidget />);
+        fireEvent.click(screen.getByRole('button', { name: 'Open the game chat' }));
+
+        expect(screen.queryByText('My collection?') !== null).toBe(shown);
+        expect(sessionStorage.getItem('chat') !== null).toBe(shown);
     });
 
     it('shows the message of a refused request with a link to the search page', async () => {
