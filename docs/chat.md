@@ -51,6 +51,7 @@ ChatWidget  →  POST /api/chat  →  answer.ts  ⇄  model on Groq
 | [request.ts](../app/_chat/request.ts) | Validates and trims the conversation |
 | [answer.ts](../app/_chat/answer.ts) | Instructions, tools, model call and streaming |
 | [recommendations.ts](../app/_chat/recommendations.ts) | Works out what the user collects |
+| [fallback.ts](../app/_chat/fallback.ts) | Switches to the backup model |
 | [spelling.ts](../app/_chat/spelling.ts) | Corrects misspelled search words |
 | [types.ts](../app/_chat/types.ts) | Types shared by the browser and the server |
 | [chat-search-db.ts](../app/_db/chat-search-db.ts) | Game queries |
@@ -64,10 +65,12 @@ The tool loop and streaming use the [AI SDK](https://ai-sdk.dev) (`ai` and `@ai-
 | --- | --- |
 | `GROQ_API_KEY` | API key from the Groq console. The chat button is shown only when it is set |
 | `GROQ_MODEL` | Optional. Defaults to `openai/gpt-oss-120b`. The model must support tool use |
+| `GROQ_BACKUP_MODEL` | Optional. Defaults to `openai/gpt-oss-20b`. Set it to the same value as `GROQ_MODEL` to use no backup |
 
 ## Limits and safeguards
 
-- **Rate limits:** 10 questions an hour per IP address and 100 a day for all visitors together, set in `route.ts`. Groq has its own limits, which can be reached sooner. The user is then pointed to the search page.
+- **Rate limits:** 10 questions an hour per IP address and 100 a day for all visitors together, set in `route.ts`. Groq has its own limits for each model, which can be reached sooner.
+- **Backup model:** if the first model's quota is used up, or Groq has a server error, the backup model answers instead, unless part of the answer has already been sent. If both fail, the user is pointed to the search page.
 - **Size:** a question can be at most 500 characters. Results are kept short to save tokens.
 - **Privacy:** the user id comes only from the session, never from the model or the browser. Messages are sent to Groq, and so are collection titles, categories and developers when a user asks for recommendations from their collection. The user's id, name and email address are not added. The conversation is removed from the widget when the user signs out.
 - **Accuracy:** the model is instructed to recommend only games returned by the tools and to say when it does not know. The code does not enforce this, so answers can be wrong.

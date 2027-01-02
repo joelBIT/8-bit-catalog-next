@@ -3,6 +3,7 @@ import 'server-only';
 import { createGroq } from '@ai-sdk/groq';
 import { APICallError, isStepCount, RetryError, streamText, tool } from 'ai';
 import { z } from 'zod';
+import { withFallback } from './fallback';
 import { recommendFromCollection } from './recommendations';
 import { correctSpelling } from './spelling';
 import { CONTENT_SOURCES, getSearchableTexts, searchContent } from '../_db/chat-content-db';
@@ -13,6 +14,8 @@ import { getAllCategories, getAllDevelopers, getAllPublishers, getAllTitles } fr
 import type { ChatEvent, ChatMessage, ChatSource } from './types';
 
 const DEFAULT_MODEL = 'openai/gpt-oss-120b';
+/** Used when the first model's quota is used up. Groq counts the quota of each model separately. */
+const DEFAULT_BACKUP_MODEL = 'openai/gpt-oss-20b';
 
 export const QUOTA_MESSAGE = 'The chat has reached its limit for now. Try again later, or use the search page.';
 export const FAILURE_MESSAGE = 'Something went wrong. Try again, or use the search page.';
@@ -126,6 +129,12 @@ export function toolsFor(userId?: string) {
     };
 }
 
+/** Whether another model could answer where this one failed. */
+function isModelUnavailable(error: unknown): boolean {
+    const cause = RetryError.isInstance(error) ? error.lastError : error;
+    return isQuotaError(error) || (APICallError.isInstance(cause) && (cause.statusCode ?? 0) >= 500);
+}
+
 function isQuotaError(error: unknown): boolean {
     const cause = RetryError.isInstance(error) ? error.lastError : error;
     // 413 is what Groq answers when one request alone is larger than the tokens allowed per minute
@@ -152,44 +161,61 @@ function sourcesIn(output: unknown): ChatSource[] {
     return [...pages.values()].slice(0, 2);
 }
 
-async function* answerEvents(messages: ChatMessage[], signal?: AbortSignal, userId?: string, gameId?: number): AsyncGenerator<ChatEvent> {
+type ModelRequest = { system: string; messages: ChatMessage[]; userId?: string; signal?: AbortSignal };
+
+/** The events of one model's answer. Errors from the model are thrown. */
+async function* modelEvents(model: string, retries: number, { system, messages, userId, signal }: ModelRequest): AsyncGenerator<ChatEvent> {
     const groq = createGroq({ apiKey: process.env.GROQ_API_KEY });
+    const result = streamText({
+        model: groq(model),
+        instructions: system,
+        messages,
+        tools: toolsFor(userId),
+        stopWhen: isStepCount(4),
+        maxOutputTokens: 1000,
+        maxRetries: retries,
+        providerOptions: { groq: { reasoningEffort: 'low' } },
+        abortSignal: signal,
+        onError: () => { }                  // errors are thrown from the loop below
+    });
+
+    for await (const part of result.stream) {
+        if (part.type === 'text-delta') {
+            yield { type: 'text', text: part.text };
+        } else if (part.type === 'tool-result' && part.toolName === 'searchContent') {
+            const sources = sourcesIn(part.output);
+            if (sources.length > 0) {
+                yield { type: 'sources', sources };
+            }
+        } else if (part.type === 'tool-result') {
+            const games = gamesIn(part.output);
+            if (games.length > 0) {
+                yield { type: 'games', games };
+            }
+        } else if (part.type === 'tool-error') {
+            console.error(part.error);      // the model is told and can try again
+        } else if (part.type === 'error') {
+            throw part.error;
+        }
+    }
+}
+
+const hasText = (event: ChatEvent): boolean => event.type === 'text' && event.text.trim() !== '';
+
+async function* answerEvents(messages: ChatMessage[], signal?: AbortSignal, userId?: string, gameId?: number): AsyncGenerator<ChatEvent> {
     let answered = false;
 
     try {
-        const result = streamText({
-            model: groq(process.env.GROQ_MODEL || DEFAULT_MODEL),
-            // The title comes from the database: the browser only says which page it is on
-            instructions: instructions(await getAllCategories(), !!userId, gameId ? await getGameDetails(gameId) : undefined),
-            messages,
-            tools: toolsFor(userId),
-            stopWhen: isStepCount(4),
-            maxOutputTokens: 1000,
-            maxRetries: 1,
-            providerOptions: { groq: { reasoningEffort: 'low' } },
-            abortSignal: signal,
-            onError: () => { }                  // errors are handled in the loop below
-        });
+        // The title comes from the database: the browser only says which page it is on
+        const system = instructions(await getAllCategories(), !!userId, gameId ? await getGameDetails(gameId) : undefined);
+        const models = [...new Set([process.env.GROQ_MODEL || DEFAULT_MODEL, process.env.GROQ_BACKUP_MODEL || DEFAULT_BACKUP_MODEL])];
+        const request = { system, messages, userId, signal };
+        // Only the last model is retried: waiting for the first one is pointless when another can answer now
+        const attempts = models.map((model, index) => () => modelEvents(model, index === models.length - 1 ? 1 : 0, request));
 
-        for await (const part of result.stream) {
-            if (part.type === 'text-delta') {
-                answered ||= part.text.trim() !== '';
-                yield { type: 'text', text: part.text };
-            } else if (part.type === 'tool-result' && part.toolName === 'searchContent') {
-                const sources = sourcesIn(part.output);
-                if (sources.length > 0) {
-                    yield { type: 'sources', sources };
-                }
-            } else if (part.type === 'tool-result') {
-                const games = gamesIn(part.output);
-                if (games.length > 0) {
-                    yield { type: 'games', games };
-                }
-            } else if (part.type === 'tool-error') {
-                console.error(part.error);      // the model is told and can try again
-            } else if (part.type === 'error') {
-                throw part.error;
-            }
+        for await (const event of withFallback(attempts, isModelUnavailable, hasText)) {
+            answered ||= hasText(event);
+            yield event;
         }
 
         if (!answered) {
